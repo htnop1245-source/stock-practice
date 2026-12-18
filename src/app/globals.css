@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/*
+ * 色彩 token：介面以角色命名，淺色 / 深色各自設定。
+ * 漲跌採台股慣例：紅漲、綠跌（並搭配 ▲▼ 符號，不只靠顏色辨識）。
+ * 均線色（--series-*）已用 dataviz 驗證工具檢查色盲辨識度。
+ */
+:root {
+  color-scheme: light;
+  --background: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --border: #e2e5ea;
+  --foreground: #191919;
+  --muted: #5f6670;
+  --accent: #1b64be;
+  --up: #c62828;
+  --down: #1b7f3b;
+  --up-soft: #fdecec;
+  --down-soft: #e7f5ec;
+  --warn: #a15c00;
+  --warn-soft: #fff4e0;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #6a4ce2;
+  --band: #257de014;
+  --grid: #e9ecf0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #0f1318;
+    --surface: #151a21;
+    --surface-2: #1c222b;
+    --border: #2a313c;
+    --foreground: #eceff3;
+    --muted: #9aa3ae;
+    --accent: #6aabf1;
+    --up: #ff6b6b;
+    --down: #4ade80;
+    --up-soft: #3a1a1c;
+    --down-soft: #13301f;
+    --warn: #f5b041;
+    --warn-soft: #33270f;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #9887ef;
+    --band: #338ced1f;
+    --grid: #232a33;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-up-soft: var(--up-soft);
+  --color-down-soft: var(--down-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --font-sans: var(--font-geist-sans), "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
