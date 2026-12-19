@@ -6,7 +6,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type mongoose from "mongoose";
 import { io } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { connectMongo } from "@/lib/mongodb";
@@ -21,6 +21,16 @@ export type SessionUser = { id: string; email: string; name: string };
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
+/**
+ * 這次請求是不是經由 HTTPS 連進來的（部署在 HTTPS 反向代理後面時由 x-forwarded-proto 告知）。
+ * 不能用 NODE_ENV 判斷：正式模式（npm start）用 http://區網IP 連線時，
+ * 瀏覽器會丟掉帶 Secure 的 cookie，導致註冊、登入後馬上又變成未登入。
+ */
+async function isHttpsRequest() {
+  const proto = (await headers()).get("x-forwarded-proto")?.split(",")[0].trim();
+  return proto === "https";
+}
+
 /** 建立新的登入 session 並寫入 cookie（只能在 Server Action 或 Route Handler 中呼叫） */
 export async function createSession(userId: mongoose.Types.ObjectId) {
   const token = randomBytes(32).toString("base64url");
@@ -30,7 +40,7 @@ export async function createSession(userId: mongoose.Types.ObjectId) {
   await Session.create({ _id: hashToken(token), userId, createdAt: now, expiresAt });
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: await isHttpsRequest(),
     sameSite: "lax",
     path: "/",
     expires: expiresAt,
