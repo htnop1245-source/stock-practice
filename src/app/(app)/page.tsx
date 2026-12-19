@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getSectorReport } from "@/lib/analysis/sectors";
 import SectorPicks from "@/components/SectorPicks";
 import Link from "next/link";
+import MarketIndices from "@/components/MarketIndices";
 import StockSearch from "@/components/StockSearch";
 import WatchlistOverview from "@/components/WatchlistOverview";
 
@@ -21,6 +22,7 @@ export default function Home() {
           全市場選股 →
         </Link>
       </div>
+      <MarketIndices />
       <StockSearch />
       <WatchlistOverview />
       <Suspense fallback={<SectorPicksSkeleton />}>

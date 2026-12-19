@@ -11,6 +11,8 @@ const MIN_INTERVAL_MS: Record<string, number> = {
   "tw.stock.yahoo.com": 500,
   "www.tpex.org.tw": 600,
   "news.google.com": 1000,
+  "mis.twse.com.tw": 500,
+  "mis.taifex.com.tw": 500,
 };
 
 /** 4xx 錯誤（例如額度用完、參數錯誤）重試也沒用，直接拋出 */
@@ -48,10 +50,12 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-type FetchOptions = { timeoutMs?: number; headers?: Record<string, string> };
+type FetchOptions = { timeoutMs?: number; headers?: Record<string, string>; method?: "GET" | "POST"; body?: string };
 
-async function rawFetch(url: string, { timeoutMs = 30_000, headers = {} }: FetchOptions): Promise<string> {
+async function rawFetch(url: string, { timeoutMs = 30_000, headers = {}, method = "GET", body: payload }: FetchOptions): Promise<string> {
   const res = await fetch(url, {
+    method,
+    body: payload,
     signal: AbortSignal.timeout(timeoutMs),
     headers: { "User-Agent": "Mozilla/5.0 (stock-practice)", Accept: "*/*", ...headers },
     cache: "no-store",
