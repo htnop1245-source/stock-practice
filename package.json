@@ -9,7 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "mongodb": "^7.10.1",
+    "mongoose": "^9.13.6",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

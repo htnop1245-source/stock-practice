@@ -1,9 +1,9 @@
-// 股票訂閱：存在 MongoDB 的 subscriptions collection
+// 股票訂閱（關注股票）：存在 MongoDB 的 subscriptions collection（mongoose Model：lib/models/Subscription.ts）
 // 以會員 ID（users._id）識別使用者；會員功能上線前的匿名訂閱會在登入時合併（見 adoptAnonymousSubscriptions）。
 // 一筆文件 = 一位使用者訂閱一檔股票，_id 為「使用者ID:股票代號」避免重複訂閱。
 
-import type { Collection } from "mongodb";
-import { getDb } from "@/lib/mongodb";
+import { connectMongo } from "@/lib/mongodb";
+import { SubscriptionModel, type SubscriptionDoc } from "@/lib/models/Subscription";
 import { getOverview } from "@/lib/analysis/report";
 import { getScreenerData, type ScreenerRow } from "@/lib/analysis/screener";
 
@@ -15,19 +15,6 @@ const UID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export const isValidCode = (code: string) => CODE_RE.test(code);
 export const isValidUid = (uid: string | undefined): uid is string => !!uid && UID_RE.test(uid);
-
-type SubscriptionDoc = {
-  _id: string;
-  uid: string;
-  code: string;
-  name: string;
-  market: string;
-  addedAt: Date;
-  addedPrice: number | null; // 訂閱當下的收盤價
-  targetPrice: number | null; // 使用者設定的目標進場價
-  note: string;
-  updatedAt: Date;
-};
 
 /** 回傳給前端的訂閱資料，附上最新行情 */
 export type Subscription = {
@@ -59,19 +46,10 @@ export class SubscriptionError extends Error {
   }
 }
 
+/** 確保已連線，回傳訂閱 Model */
 async function collection() {
-  const col = (await getDb()).collection<SubscriptionDoc>("subscriptions");
-  await ensureIndexes(col);
-  return col;
-}
-
-let indexesReady: Promise<unknown> | null = null;
-function ensureIndexes(col: Collection<SubscriptionDoc>) {
-  indexesReady ??= col.createIndex({ uid: 1, addedAt: -1 }).catch((error) => {
-    indexesReady = null;
-    throw error;
-  });
-  return indexesReady;
+  await connectMongo();
+  return SubscriptionModel;
 }
 
 /** 全市場行情（上市＋上櫃），用來補上名稱、市場與最新價格 */
@@ -92,9 +70,9 @@ function toSubscription(doc: SubscriptionDoc, row: (ScreenerRow & { date: string
     name: row?.name ?? doc.name,
     market: row?.market ?? doc.market,
     addedAt: doc.addedAt.toISOString(),
-    addedPrice: doc.addedPrice,
-    targetPrice: doc.targetPrice,
-    note: doc.note,
+    addedPrice: doc.addedPrice ?? null,
+    targetPrice: doc.targetPrice ?? null,
+    note: doc.note ?? "",
     quote: row
       ? {
           date: row.date,
@@ -112,7 +90,7 @@ function toSubscription(doc: SubscriptionDoc, row: (ScreenerRow & { date: string
 
 export async function listSubscriptions(uid: string): Promise<Subscription[]> {
   const col = await collection();
-  const [docs, rows] = await Promise.all([col.find({ uid }).sort({ addedAt: -1 }).toArray(), marketRows()]);
+  const [docs, rows] = await Promise.all([col.find({ uid }).sort({ addedAt: -1 }).lean(), marketRows()]);
   return docs.map((d) => toSubscription(d, rows.get(d.code)));
 }
 
@@ -150,7 +128,7 @@ export async function addSubscriptions(
   const codes = [...new Set(items.map((i) => i.code.toUpperCase()))];
   if (codes.some((c) => !isValidCode(c))) throw new SubscriptionError("股票代號格式錯誤", 400);
 
-  const existing = new Set((await col.find({ uid, code: { $in: codes } }, { projection: { code: 1 } }).toArray()).map((d) => d.code));
+  const existing = new Set((await col.find({ uid, code: { $in: codes } }, { code: 1 }).lean()).map((d) => d.code));
   const count = await col.countDocuments({ uid });
   const fresh = items.filter((i, idx) => {
     const code = i.code.toUpperCase();
@@ -208,9 +186,9 @@ export async function removeSubscription(uid: string, code: string) {
 export async function adoptAnonymousSubscriptions(anonUid: string, userId: string): Promise<number> {
   if (!isValidUid(anonUid)) return 0;
   const col = await collection();
-  const docs = await col.find({ uid: anonUid }).toArray();
+  const docs = await col.find({ uid: anonUid }).lean();
   if (docs.length === 0) return 0;
-  const existing = new Set((await col.find({ uid: userId }, { projection: { code: 1 } }).toArray()).map((d) => d.code));
+  const existing = new Set((await col.find({ uid: userId }, { code: 1 }).lean()).map((d) => d.code));
   const moved = docs
     .filter((d) => !existing.has(d.code))
     .map((d) => ({ ...d, _id: `${userId}:${d.code}`, uid: userId }));

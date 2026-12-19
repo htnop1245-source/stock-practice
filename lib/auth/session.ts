@@ -4,44 +4,30 @@
 //   到期的 session 由 MongoDB TTL 索引自動刪除。
 
 import { createHash, randomBytes } from "node:crypto";
-import { ObjectId } from "mongodb";
+import type mongoose from "mongoose";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { getDb } from "@/lib/mongodb";
+import { connectMongo } from "@/lib/mongodb";
+import { Session } from "@/lib/models/Session";
 import { findUserById } from "./users";
 
 export const SESSION_COOKIE = "sp_session";
 const SESSION_DAYS = 30;
-
-type SessionDoc = { _id: string; userId: ObjectId; createdAt: Date; expiresAt: Date };
 
 /** 前端可以看到的使用者資料（不含密碼雜湊等敏感欄位） */
 export type SessionUser = { id: string; email: string; name: string };
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
-let ready: Promise<unknown> | null = null;
-async function sessions() {
-  const col = (await getDb()).collection<SessionDoc>("sessions");
-  ready ??= Promise.all([
-    col.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-    col.createIndex({ userId: 1 }),
-  ]).catch((error) => {
-    ready = null;
-    throw error;
-  });
-  await ready;
-  return col;
-}
-
 /** 建立新的登入 session 並寫入 cookie（只能在 Server Action 或 Route Handler 中呼叫） */
-export async function createSession(userId: ObjectId) {
+export async function createSession(userId: mongoose.Types.ObjectId) {
   const token = randomBytes(32).toString("base64url");
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_DAYS * 86_400_000);
-  await (await sessions()).insertOne({ _id: hashToken(token), userId, createdAt: now, expiresAt });
+  await connectMongo();
+  await Session.create({ _id: hashToken(token), userId, createdAt: now, expiresAt });
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -55,7 +41,10 @@ export async function createSession(userId: ObjectId) {
 export async function deleteSession() {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
-  if (token) await (await sessions()).deleteOne({ _id: hashToken(token) });
+  if (token) {
+    await connectMongo();
+    await Session.deleteOne({ _id: hashToken(token) });
+  }
   store.delete(SESSION_COOKIE);
 }
 
@@ -68,7 +57,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   if (!token) return null;
   // io()：告訴 Next.js 接下來是請求時才執行的 I/O（查資料庫、比對現在時間），不做預先渲染
   await io();
-  const session = await (await sessions()).findOne({ _id: hashToken(token) });
+  await connectMongo();
+  const session = await Session.findById(hashToken(token)).lean();
   if (!session || session.expiresAt <= new Date()) return null;
   const user = await findUserById(session.userId.toHexString());
   if (!user) return null;
