@@ -866,7 +866,7 @@ export async function VerdictSection({ code }: Props) {
     <Card
       id="summary"
       title="綜合建議"
-      subtitle="依技術面（趨勢）35%、基本面 30%、籌碼面 20%、評價 15% 加權，整理目前趨勢與操作方向"
+      subtitle="依技術面（趨勢）30%、基本面 30%、籌碼面 15%、評價 15%、國際盤與夜盤 10% 加權，整理目前趨勢與操作方向"
       aside={
         <div className={`flex items-center gap-2 rounded-lg px-3 py-1.5 ${act.soft} ${act.text}`}>
           <span className="tabular text-xl font-semibold">{v.score}</span>
@@ -931,6 +931,42 @@ export async function VerdictSection({ code }: Props) {
           )}
         </ul>
       </div>
+
+      {v.global && (
+        <div id="global" className="mt-5 scroll-mt-4 border-t border-border pt-4">
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold">國際盤與夜盤</h3>
+            <span className="text-xs text-muted">
+              {v.global.primary ? `這檔主要參考：${v.global.primary}` : ""}
+            </span>
+          </div>
+          <p className={`mb-3 rounded-md px-3 py-2 text-sm ${VERDICT_TONE[v.global.outlook.tone].soft}`}>
+            {v.global.outlook.text}
+          </p>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              ...(v.global.night
+                ? [{ id: "night", name: `台指期夜盤 · ${v.global.night.contract}`, last: v.global.night.last, pct: v.global.night.changePct, time: `${v.global.night.time}${v.global.night.source === "每日行情" ? "（每日行情）" : ""}` }]
+                : []),
+              ...(v.global.adr
+                ? [{ id: "adr", name: `${v.global.adr.symbol} ADR${v.global.adr.premiumPct !== null ? ` · 溢價 ${fmtNum(v.global.adr.premiumPct, 1)}%` : ""}`, last: v.global.adr.last, pct: v.global.adr.changePct, time: v.global.adr.time }]
+                : []),
+              ...v.global.us.map((q) => ({ id: q.id, name: q.name, last: q.last, pct: q.changePct, time: q.time })),
+            ].map((q) => (
+              <li key={q.id} className="rounded-md border border-border px-3 py-2">
+                <div className="truncate text-xs text-muted">{q.name}</div>
+                <div className="tabular flex items-baseline justify-between gap-2">
+                  <span className="font-medium">{fmtNum(q.last, 2)}</span>
+                  <span className={`text-sm ${trendClass(q.id === "usdtwd" ? 0 : q.pct)}`}>{fmtPct(q.pct, 2)}</span>
+                </div>
+                <div className="tabular text-[11px] text-muted">{q.time}</div>
+              </li>
+            ))}
+          </ul>
+          {!v.global.night && <p className="mt-2 text-xs text-muted">台指期夜盤資料暫時無法取得。</p>}
+          <p className="mt-2 text-[11px] text-muted">美股資料來自 Yahoo Finance（約 10 分鐘更新），夜盤來自期交所；時間為台北時間。</p>
+        </div>
+      )}
 
       {(v.pros.length > 0 || v.risks.length > 0) && (
         <div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">

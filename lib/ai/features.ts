@@ -63,6 +63,14 @@ export async function buildStockContext(code: string): Promise<{ name: string; t
     lines.push(`綜合分數 ${verdict.score}/100；建議：${verdict.action.label}；趨勢：${verdict.trend.label}（${verdict.trend.detail}；近 20 日 ${n(verdict.trend.change20, 1)}%）`);
     lines.push(verdict.dimensions.map((d) => `${d.name} ${d.score} 分（${d.label}）`).join("、"));
   }
+  if (verdict?.global) {
+    const g = verdict.global;
+    lines.push(`\n## 國際盤與台指期夜盤（台北時間）`);
+    if (g.night) lines.push(`台指期夜盤（${g.night.contract}）${n(g.night.last)}，${n(g.night.changePct)}%（${g.night.time}，${g.night.note ?? ""}）`);
+    if (g.adr) lines.push(`${g.adr.symbol} ADR ${n(g.adr.last)} 美元，${n(g.adr.changePct)}%，換算溢價 ${n(g.adr.premiumPct, 1)}%`);
+    lines.push(g.us.map((q) => `${q.name} ${n(q.last)}（${n(q.changePct)}%，${q.time}）`).join("；"));
+    lines.push(`短線提醒：${g.outlook.text}`);
+  }
   if (entry) {
     lines.push(`\n## 估價與進出場價`);
     lines.push(`便宜價 ${n(entry.cheap)}／合理價 ${n(entry.fair)}／昂貴價 ${n(entry.expensive)}；目前評價：${entry.status.label}（${entry.status.detail}）`);
@@ -152,6 +160,7 @@ export async function generateStockReport(uid: string, code: string, force = fal
 ## 投資亮點
 ## 主要風險
 ## 趨勢與技術面
+## 國際盤與夜盤的影響
 ## 進出場策略（引用資料中的進場價、停利、停損價位）
 ## 接下來要觀察的指標
 最後一行加上：「以上為依公開資料整理的研究參考，不構成投資建議。」

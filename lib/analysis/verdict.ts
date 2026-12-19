@@ -1,13 +1,14 @@
-// 個股綜合建議：把技術面（趨勢）、基本面、籌碼面、評價四個面向合成一個結論，
+// 個股綜合建議：把技術面（趨勢）、基本面、籌碼面、評價，以及最新的國際盤與台指期夜盤合成一個結論，
 // 讓使用者一進個股頁就看到「現在是什麼趨勢、該怎麼做」。
 
-import { getChipReport, getEntryReport, getFundamentalReport, getTechnicalReport } from "./report";
+import { getAdr, getGlobalSnapshot, type AdrQuote, type GlobalQuote, type GlobalSnapshot, type NightSession } from "@/lib/market/global";
+import { getChipReport, getEntryReport, getFundamentalReport, getOverview, getTechnicalReport } from "./report";
 import type { EntryReport, Reason, Score, TechnicalReport, Tone } from "./types";
 
 export type TrendLabel = "多頭趨勢" | "多頭回檔" | "盤整" | "空頭反彈" | "空頭趨勢";
 
 export type Dimension = {
-  key: "technical" | "fundamental" | "chips" | "valuation";
+  key: "technical" | "fundamental" | "chips" | "valuation" | "global";
   name: string;
   anchor: string;
   score: number;
@@ -28,9 +29,69 @@ export type VerdictReport = {
   risks: KeyPoint[];
   prices: { close: number; entry1: number | null; exit1: number | null; stopLoss: number | null };
   missing: string[];
+  /** 最新國際盤與夜盤 */
+  global: {
+    us: GlobalQuote[];
+    night: NightSession | null;
+    adr: AdrQuote | null;
+    /** 主要參考的美股指數（電子股看費半，其他看 S&P 500） */
+    primary: string | null;
+    outlook: { tone: Tone; text: string };
+  } | null;
 };
 
-const WEIGHTS = { technical: 0.35, fundamental: 0.3, chips: 0.2, valuation: 0.15 } as const;
+const WEIGHTS = { technical: 0.3, fundamental: 0.3, chips: 0.15, valuation: 0.15, global: 0.1 } as const;
+
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+const pctText = (n: number) => `${n > 0 ? "+" : ""}${fmt(n)}%`;
+
+/** 電子、半導體相關產業和費半、那斯達克連動較高 */
+const TECH_INDUSTRY = /半導體|電子|電腦|光電|通信|資訊|電機/;
+
+/** 國際盤與夜盤評分：美股前一交易日、台指期夜盤、ADR */
+function globalFactor(snap: GlobalSnapshot, adr: AdrQuote | null, industry: string, name: string) {
+  const reasons: Reason[] = [];
+  const find = (id: string) => snap.us.find((q) => q.id === id) ?? null;
+  const tech = TECH_INDUSTRY.test(industry);
+  const primary = (tech ? find("sox") : find("spx")) ?? find("spx") ?? find("nasdaq");
+  const add = (text: string, delta: number) =>
+    reasons.push({ text, tone: Math.abs(delta) < 1 ? "neutral" : delta > 0 ? "good" : "bad", weight: Math.abs(delta), delta } as Reason & { delta: number });
+
+  if (primary) {
+    add(`美股${primary.name}上一交易日 ${pctText(primary.changePct)}${tech && primary.id === "sox" ? "（電子股連動高）" : ""}`, clamp(primary.changePct * 5, -15, 15));
+  }
+  const nasdaq = find("nasdaq");
+  if (tech && nasdaq && primary?.id !== "nasdaq") add(`那斯達克 ${pctText(nasdaq.changePct)}`, clamp(nasdaq.changePct * 2, -5, 5));
+  if (snap.night) {
+    add(`台指期夜盤 ${pctText(snap.night.changePct)}（${snap.night.time}，${snap.night.note ?? ""}）`, clamp(snap.night.changePct * 8, -16, 16));
+  }
+  if (adr) {
+    add(`${name} ADR（${adr.symbol}）${pctText(adr.changePct)}`, clamp(adr.changePct * 3, -8, 8));
+    if (adr.premiumPct !== null) {
+      if (adr.premiumPct >= 8) add(`ADR 換算後溢價 ${fmt(adr.premiumPct, 1)}%，美國投資人評價較高`, 3);
+      else if (adr.premiumPct < 0) add(`ADR 換算後折價 ${fmt(adr.premiumPct, 1)}%，美國投資人評價較低`, -3);
+    }
+  }
+  if (!reasons.length) return null;
+  const deltas = reasons as (Reason & { delta: number })[];
+  const score = Math.round(clamp(50 + deltas.reduce((a, r) => a + r.delta, 0), 0, 100));
+
+  // 短線提醒：以夜盤為主（最接近下一個交易日開盤），沒有夜盤時看主要美股指數
+  const lead = snap.night?.changePct ?? primary?.changePct ?? 0;
+  const leadText = [primary && `${primary.name} ${pctText(primary.changePct)}`, snap.night && `夜盤 ${pctText(snap.night.changePct)}`].filter(Boolean).join("、");
+  const outlook: { tone: Tone; text: string } =
+    lead <= -1
+      ? { tone: "bad", text: `國際盤偏弱（${leadText}），下一個交易日開盤可能承壓；要進場的人可等開盤後止穩再依進場價分批，持有者留意停損，不必急著殺低。` }
+      : lead >= 1
+        ? { tone: "good", text: `國際盤偏強（${leadText}），下一個交易日開盤可能走高；要進場的人不宜開高追價，等拉回進場價附近再分批。` }
+        : { tone: "neutral", text: `國際盤變動不大（${leadText || "—"}），依原本的進出場計畫操作即可。` };
+
+  return {
+    score: { score, reasons: deltas.map(({ text, tone, weight }) => ({ text, tone, weight })) } as Score,
+    primary: primary?.name ?? null,
+    outlook,
+  };
+}
 
 const fmt = (n: number, digits = 2) => n.toLocaleString("zh-TW", { maximumFractionDigits: digits });
 
@@ -151,12 +212,16 @@ function decide(score: number, trend: TrendLabel, entry: EntryReport | null): { 
 
 export async function getVerdictReport(code: string): Promise<VerdictReport> {
   // 技術面是趨勢判斷的核心，失敗就整體失敗；其他面向缺了仍可給出結論
-  const [technical, fundamental, chips, entry] = await Promise.all([
+  const [technical, fundamental, chips, entry, overview, snap] = await Promise.all([
     getTechnicalReport(code),
     settle(getFundamentalReport(code)),
     settle(getChipReport(code)),
     settle(getEntryReport(code)),
+    settle(getOverview(code)),
+    settle(getGlobalSnapshot()),
   ]);
+  const adr = await settle(getAdr(code, technical.close));
+  const gf = snap ? globalFactor(snap, adr, overview?.industry ?? "", overview?.name ?? code) : null;
 
   const trend = trendOf(technical);
   const missing: string[] = [];
@@ -193,6 +258,7 @@ export async function getVerdictReport(code: string): Promise<VerdictReport> {
       highlight: entry.status.detail,
     });
   } else missing.push("評價");
+  add("global", "國際盤與夜盤", "#global", gf?.score ?? null);
 
   // 加權平均（缺的面向不計入，權重重新分配）
   const totalWeight = dims.reduce((a, d) => a + WEIGHTS[d.key], 0);
@@ -203,6 +269,7 @@ export async function getVerdictReport(code: string): Promise<VerdictReport> {
     ["技術面", technical.score],
     ["基本面", fundamental?.score ?? null],
     ["籌碼面", chips?.score ?? null],
+    ["國際盤", gf?.score ?? null],
   ];
   const pick = (tone: Tone) =>
     pools
@@ -221,7 +288,9 @@ export async function getVerdictReport(code: string): Promise<VerdictReport> {
   if (entry?.status.label === "昂貴") risks.unshift({ dimension: "評價", text: entry.status.detail, tone: "bad" });
   if (entry?.status.label === "便宜") pros.unshift({ dimension: "評價", text: entry.status.detail, tone: "good" });
 
-  const { label, tone, summary } = decide(score, trend.label, entry);
+  const decided = decide(score, trend.label, entry);
+  const { label, tone } = decided;
+  const summary = gf ? `${decided.summary}${gf.outlook.tone === "neutral" ? "" : `短線提醒：${gf.outlook.text}`}` : decided.summary;
 
   return {
     score,
@@ -238,5 +307,8 @@ export async function getVerdictReport(code: string): Promise<VerdictReport> {
       stopLoss: entry?.stopLoss ?? null,
     },
     missing,
+    global: snap
+      ? { us: snap.us, night: snap.night, adr, primary: gf?.primary ?? null, outlook: gf?.outlook ?? { tone: "neutral", text: "暫時取不到國際盤資料。" } }
+      : null,
   };
 }
