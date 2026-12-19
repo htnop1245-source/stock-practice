@@ -12,7 +12,7 @@ export type ProfileFormState = {
   values?: ProfileValues;
 };
 
-/** 修改會員資料（姓名、性別、年齡）。在 Action 內重新確認登入身分，只能改自己的資料 */
+/** 修改會員資料（姓名）。在 Action 內重新確認登入身分，只能改自己的資料 */
 export async function saveProfile(_prev: ProfileFormState, form: FormData): Promise<ProfileFormState> {
   const user = await getSessionUser();
   if (!user) return { error: "登入已失效，請重新登入" };

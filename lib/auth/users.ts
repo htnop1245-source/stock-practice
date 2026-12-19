@@ -1,17 +1,16 @@
 // 會員資料：MongoDB 的 users collection（mongoose Model：lib/models/User.ts）
-//   { _id, email（唯一、小寫）, name（姓名）, gender（性別）, age（年齡）, passwordHash, createdAt, lastLoginAt, updatedAt }
+//   { _id, email（唯一、小寫）, name（姓名）, passwordHash, createdAt, lastLoginAt, updatedAt }
 // 登入失敗紀錄：login_attempts collection（15 分鐘後自動刪除），用來限制暴力猜密碼。
 
 import mongoose from "mongoose";
 import { connectMongo } from "@/lib/mongodb";
-import { GENDERS, LoginAttempt, User, type Gender, type UserDoc } from "@/lib/models/User";
+import { LoginAttempt, User, type UserDoc } from "@/lib/models/User";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "./password";
 
-export { GENDERS, type Gender, type UserDoc };
-export const isGender = (v: unknown): v is Gender => typeof v === "string" && Object.hasOwn(GENDERS, v);
+export type { UserDoc };
 
 /** 可由會員自行填寫、修改的個人資料 */
-export type Profile = { name: string; gender: Gender; age: number };
+export type Profile = { name: string };
 
 const MAX_FAILURES = 5;
 const LOCK_MINUTES = 15;
@@ -26,8 +25,6 @@ export async function createUser(input: Profile & { email: string; password: str
     const user = await User.create({
       email: normalizeEmail(input.email),
       name: input.name.trim(),
-      gender: input.gender,
-      age: input.age,
       passwordHash: await hashPassword(input.password),
       createdAt: new Date(),
       lastLoginAt: new Date(),
@@ -87,7 +84,7 @@ export async function updateProfile(id: string, profile: Profile): Promise<void>
   await connectMongo();
   const result = await User.updateOne(
     { _id: id },
-    { $set: { name: profile.name.trim(), gender: profile.gender, age: profile.age, updatedAt: new Date() } },
+    { $set: { name: profile.name.trim(), updatedAt: new Date() } },
     { runValidators: true },
   );
   if (result.matchedCount === 0) throw new AuthError("找不到會員資料");

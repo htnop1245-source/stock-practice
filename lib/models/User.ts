@@ -1,17 +1,12 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from "mongoose";
 
 // 會員基本資料：users collection
-//   { _id, email（唯一、小寫）, name（姓名）, gender（性別）, age（年齡）, passwordHash, createdAt, lastLoginAt, updatedAt }
-
-export const GENDERS = { male: "男", female: "女", other: "其他", undisclosed: "不透露" } as const;
-export type Gender = keyof typeof GENDERS;
+//   { _id, email（唯一、小寫）, name（姓名）, passwordHash, createdAt, lastLoginAt, updatedAt }
 
 const userSchema = new Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     name: { type: String, required: true, trim: true, maxlength: 30 },
-    gender: { type: String, enum: Object.keys(GENDERS), default: null },
-    age: { type: Number, min: 1, max: 120, default: null },
     passwordHash: { type: String, required: true },
     createdAt: { type: Date, required: true, default: () => new Date() },
     lastLoginAt: { type: Date, default: null },
@@ -20,10 +15,7 @@ const userSchema = new Schema(
   { collection: "users", versionKey: false },
 );
 
-export type UserDoc = Omit<InferSchemaType<typeof userSchema>, "gender"> & {
-  _id: mongoose.Types.ObjectId;
-  gender: Gender | null;
-};
+export type UserDoc = InferSchemaType<typeof userSchema> & { _id: mongoose.Types.ObjectId };
 
 export const User: Model<UserDoc> =
   (mongoose.models.User as Model<UserDoc>) ?? mongoose.model<UserDoc>("User", userSchema);

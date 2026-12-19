@@ -9,8 +9,8 @@ import { adoptAnonymousSubscriptions, ANON_COOKIE } from "@/lib/subscriptions";
 
 export type AuthFormState = {
   error?: string;
-  fieldErrors?: Partial<Record<"name" | "gender" | "age" | "email" | "password" | "confirm", string>>;
-  values?: { name?: string; gender?: string; age?: string; email?: string };
+  fieldErrors?: Partial<Record<"name" | "email" | "password" | "confirm", string>>;
+  values?: { name?: string; email?: string };
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
