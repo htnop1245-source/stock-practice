@@ -85,8 +85,8 @@ export default function StockSearch() {
       <label htmlFor={`${listId}-input`} className="sr-only">
         搜尋股票
       </label>
-      <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 focus-within:border-accent">
-        <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2">
+      <div className="flex items-center gap-2.5 rounded-md border border-border-strong bg-surface px-3.5 py-2.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+        <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2">
           <circle cx="9" cy="9" r="6" />
           <path d="m14 14 4 4" strokeLinecap="round" />
         </svg>
@@ -106,7 +106,7 @@ export default function StockSearch() {
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder="搜尋個股：輸入代號或名稱，例如 2330、台積電"
-          className="w-full bg-transparent text-base outline-none"
+          className="w-full bg-transparent text-sm outline-none placeholder:text-muted"
         />
         {status === "loading" && <span className="shrink-0 text-xs text-muted">搜尋中…</span>}
       </div>
@@ -115,7 +115,7 @@ export default function StockSearch() {
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-20 mt-1 max-h-96 w-full overflow-y-auto rounded-xl border border-border bg-surface py-1 shadow-lg"
+          className="absolute z-20 mt-1 max-h-96 w-full overflow-y-auto rounded-md border border-border-strong bg-surface py-1 shadow-md"
         >
           {shown.map((s, i) => (
             <li
@@ -130,9 +130,9 @@ export default function StockSearch() {
               }`}
             >
               <span className="flex min-w-0 items-center gap-2">
-                <span className="font-medium">{s.code}</span>
+                <span className="tabular font-medium">{s.code}</span>
                 <span className="truncate">{s.name}</span>
-                {s.market === "上櫃" && <span className="rounded bg-surface-2 px-1 text-[10px] text-muted">櫃</span>}
+                {s.market === "上櫃" && <span className="rounded-sm border border-border px-1 text-[10px] text-muted">櫃</span>}
                 <span className="hidden truncate text-xs text-muted sm:inline">{s.industry}</span>
               </span>
               <span className="tabular flex shrink-0 items-center gap-3">

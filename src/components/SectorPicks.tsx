@@ -3,11 +3,7 @@ import type { PickKind, PickStock, SectorPick, SectorReport, SectorStats } from 
 import { fmtNum, fmtPct, fmtPrice, trendArrow, trendClass } from "./format";
 import StarButton from "./StarButton";
 
-const KIND_STYLE: Record<PickKind, { no: string; ring: string }> = {
-  momentum: { no: "1", ring: "border-t-up" },
-  accumulation: { no: "2", ring: "border-t-accent" },
-  growth: { no: "3", ring: "border-t-warn" },
-};
+const KIND_NO: Record<PickKind, string> = { momentum: "01", accumulation: "02", growth: "03" };
 
 const dm = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
 
@@ -16,18 +12,19 @@ export default function SectorPicks({ report }: { report: SectorReport }) {
   const m = report.market;
   return (
     <section aria-labelledby="sector-picks" className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2 id="sector-picks" className="text-lg font-semibold">
-            本週觀察族群
-          </h2>
-          <p className="text-xs text-muted">
-            {dm(report.from)}–{dm(report.to)}・從三種角度各挑一個值得觀察買進的族群
-          </p>
-        </div>
+      <div className="section-head">
+        <h2 id="sector-picks">
+          本週觀察族群
+          <span className="tabular ml-2 text-xs font-normal text-muted">
+            {dm(report.from)}–{dm(report.to)}
+          </span>
+        </h2>
         <p className="tabular text-xs text-muted">
-          大盤個股近 5 日漲幅中位數 <span className={trendClass(m.ret5)}>{fmtPct(m.ret5, 2)}</span> · 上漲家數{" "}
-          {fmtNum(m.upShare, 0)}% · 三大法人{m.instNetYi >= 0 ? "買超" : "賣超"} {fmtNum(Math.abs(m.instNetYi), 0)} 億
+          個股 5 日漲幅中位數 <span className={trendClass(m.ret5)}>{fmtPct(m.ret5, 2)}</span>
+          <Sep />
+          上漲家數 {fmtNum(m.upShare, 0)}%
+          <Sep />
+          三大法人{m.instNetYi >= 0 ? "買超" : "賣超"} {fmtNum(Math.abs(m.instNetYi), 0)} 億
         </p>
       </div>
 
@@ -37,17 +34,30 @@ export default function SectorPicks({ report }: { report: SectorReport }) {
         ))}
       </div>
 
-      <details className="rounded-xl border border-border bg-surface">
-        <summary className="cursor-pointer px-4 py-3 text-sm text-muted hover:text-foreground">
-          查看全部 {report.ranking.length} 個族群的評分
+      <details className="group border border-border bg-surface">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-sm text-muted hover:text-foreground">
+          全部 {report.ranking.length} 個族群評分
+          <Chevron />
         </summary>
         <RankingTable rows={report.ranking} />
       </details>
 
-      <p className="text-xs text-muted">
+      <p className="text-[11px] leading-relaxed text-muted">
         分數為各指標在所有族群間的相對排名（0–100），依規則計算、每 30 分鐘更新；新聞多空僅以標題關鍵字粗略判斷。僅供研究參考，不構成投資建議。
       </p>
     </section>
+  );
+}
+
+function Sep() {
+  return <span aria-hidden className="mx-2 inline-block h-2.5 w-px translate-y-px bg-border-strong" />;
+}
+
+function Chevron() {
+  return (
+    <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+    </svg>
   );
 }
 
@@ -69,125 +79,122 @@ function summaryReasons(s: SectorStats, m: SectorReport["market"], news: SectorP
 
 const SUMMARY_CAUTIONS = 2;
 
+/** 風險區塊：左側細線＋標籤，取代警告圖示 */
+function RiskBlock({ items, more }: { items: string[]; more?: number }) {
+  return (
+    <div className="border-l-2 border-warn pl-3 text-xs leading-relaxed">
+      <p className="mb-0.5 font-medium text-warn">風險</p>
+      <ul className="space-y-0.5 text-foreground/80">
+        {items.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+      {more !== undefined && more > 0 && <p className="mt-0.5 text-muted">另有 {more} 項，見詳細分析</p>}
+    </div>
+  );
+}
+
 function PickCard({ pick: p, market }: { pick: SectorPick; market: SectorReport["market"] }) {
   const s = p.stats;
-  const style = KIND_STYLE[p.kind];
-  const moreCautions = p.cautions.length - SUMMARY_CAUTIONS;
   return (
-    <article className={`flex flex-col gap-3 rounded-xl border border-t-4 border-border bg-surface p-4 ${style.ring}`}>
+    <article className="flex flex-col border border-border bg-surface">
       {/* 摘要：綜合分數 */}
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
         <div>
-          <p className="text-xs text-muted">
-            觀點 {style.no}・{p.title}
+          <p className="tabular text-[11px] tracking-wide text-muted">
+            {KIND_NO[p.kind]}　{p.title}
           </p>
-          <h3 className="mt-0.5 text-xl font-semibold">{s.industry}</h3>
+          <h3 className="mt-0.5 text-lg font-semibold">{s.industry}</h3>
         </div>
-        <div className="shrink-0 text-right">
-          <div className="tabular text-2xl font-semibold">{p.score}</div>
-          <div className="text-[10px] text-muted">綜合分數</div>
+        <div className="tabular shrink-0 text-right">
+          <p className="text-2xl font-semibold leading-none">{p.score}</p>
+          <p className="mt-1 text-[10px] text-muted">綜合分數</p>
         </div>
       </header>
 
-      {/* 摘要：推薦原因 */}
-      <div>
-        <h4 className="mb-1 text-xs font-medium text-muted">推薦原因</h4>
-        <ul className="tabular space-y-1 text-sm">
+      <div className="flex flex-col gap-4 px-4 py-3">
+        {/* 摘要：推薦原因 */}
+        <dl className="tabular grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           {summaryReasons(s, market, p.news).map((r) => (
-            <li key={r.dimension} className="flex items-baseline gap-2">
-              <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-muted">{r.dimension}</span>
-              <span>{r.text}</span>
-            </li>
+            <div key={r.dimension} className="contents">
+              <dt className="text-xs leading-5 text-muted">{r.dimension}</dt>
+              <dd>{r.text}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
+
+        {/* 摘要：風險 */}
+        {p.cautions.length > 0 && (
+          <RiskBlock items={p.cautions.slice(0, SUMMARY_CAUTIONS)} more={p.cautions.length - SUMMARY_CAUTIONS} />
+        )}
+
+        {/* 摘要：推薦個股 */}
+        {p.stocks.length > 0 && (
+          <div>
+            <p className="th mb-1 flex justify-between">
+              <span>推薦個股</span>
+              <span>收盤　5 日漲跌</span>
+            </p>
+            <ol className="divide-y divide-border border-y border-border">
+              {p.stocks.map((st) => (
+                <li key={st.code} className="flex items-center justify-between gap-2 py-1.5 text-sm">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <StarButton code={st.code} name={st.name} />
+                    <Link href={`/stock/${st.code}`} className="truncate hover:text-accent hover:underline">
+                      <span className="tabular font-medium">{st.code}</span> {st.name}
+                    </Link>
+                    {st.risks.length > 0 && (
+                      <span
+                        className="shrink-0 rounded-sm border border-warn/40 px-1 text-[10px] leading-4 text-warn"
+                        title={st.risks.join("；")}
+                      >
+                        風險<span className="sr-only">：{st.risks.join("；")}</span>
+                      </span>
+                    )}
+                  </span>
+                  <span className="tabular flex shrink-0 items-center gap-3">
+                    <span>{fmtPrice(st.close)}</span>
+                    <span className={`w-14 text-right text-xs ${trendClass(st.ret5)}`}>{fmtPct(st.ret5, 1)}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
       </div>
 
-      {/* 摘要：風險 */}
-      {p.cautions.length > 0 && (
-        <div className="rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
-          <h4 className="sr-only">風險</h4>
-          <ul className="space-y-0.5">
-            {p.cautions.slice(0, SUMMARY_CAUTIONS).map((c) => (
-              <li key={c}>
-                <span aria-hidden>⚠ </span>
-                {c}
-              </li>
-            ))}
-          </ul>
-          {moreCautions > 0 && <p className="mt-0.5 opacity-80">另有 {moreCautions} 項，見詳細分析</p>}
-        </div>
-      )}
-
-      {/* 摘要：推薦個股（一檔一行） */}
-      {p.stocks.length > 0 && (
-        <div>
-          <h4 className="mb-1 text-xs font-medium text-muted">推薦個股</h4>
-          <ol className="divide-y divide-border rounded-lg border border-border">
-            {p.stocks.map((st) => (
-              <li key={st.code} className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-sm">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <Link href={`/stock/${st.code}`} className="truncate font-medium hover:text-accent hover:underline">
-                    {st.code} {st.name}
-                  </Link>
-                  {st.risks.length > 0 && (
-                    <span className="shrink-0 text-xs text-warn" title={st.risks.join("；")}>
-                      ⚠<span className="sr-only">風險：{st.risks.join("；")}</span>
-                    </span>
-                  )}
-                </span>
-                <span className="tabular flex shrink-0 items-center gap-2">
-                  <span>{fmtPrice(st.close)}</span>
-                  <span className={`w-14 text-right text-xs ${trendClass(st.ret5)}`}>{fmtPct(st.ret5, 1)}</span>
-                  <StarButton code={st.code} name={st.name} />
-                </span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-1 text-[10px] text-muted">漲跌幅為近 5 日</p>
-        </div>
-      )}
-
       {/* 詳細分析：點開才顯示 */}
-      <details className="group mt-auto border-t border-border pt-2">
-        <summary className="cursor-pointer list-none text-sm text-accent hover:underline">
-          <span className="group-open:hidden">查看詳細分析 ▾</span>
-          <span className="hidden group-open:inline">收起詳細分析 ▴</span>
+      <details className="group mt-auto border-t border-border">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2 text-xs text-accent hover:bg-surface-2">
+          <span className="group-open:hidden">詳細分析</span>
+          <span className="hidden group-open:inline">收起</span>
+          <Chevron />
         </summary>
-        <div className="mt-3 space-y-4">
+        <div className="space-y-4 border-t border-border px-4 py-4">
           <p className="text-xs leading-relaxed text-muted">{p.tagline}</p>
 
-          <dl className="grid grid-cols-4 gap-2 text-center">
+          <dl className="grid grid-cols-4 gap-3">
             <Meter label="技術面" value={s.scores.tech} />
             <Meter label="籌碼面" value={s.scores.chips} />
             <Meter label="基本面" value={s.scores.fund} />
             <Meter label="新聞面" value={s.scores.news} />
           </dl>
 
-          <ul className="space-y-2 text-sm">
+          <dl className="space-y-2 text-sm leading-relaxed">
             {p.reasons.map((r) => (
-              <li key={r.dimension} className="leading-relaxed">
-                <span className="mr-1.5 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-muted">{r.dimension}</span>
-                {r.text}
-              </li>
+              <div key={r.dimension}>
+                <dt className="text-xs text-muted">{r.dimension}</dt>
+                <dd>{r.text}</dd>
+              </div>
             ))}
-          </ul>
+          </dl>
 
-          {p.cautions.length > 0 && (
-            <ul className="space-y-1 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
-              {p.cautions.map((c) => (
-                <li key={c}>
-                  <span aria-hidden>⚠ </span>
-                  <span className="sr-only">注意：</span>
-                  {c}
-                </li>
-              ))}
-            </ul>
-          )}
+          {p.cautions.length > 0 && <RiskBlock items={p.cautions} />}
 
           {p.stocks.length > 0 && (
             <div>
-              <h4 className="mb-2 text-sm font-semibold">
-                個股推薦原因 <span className="font-normal text-xs text-muted">（從 {s.members} 檔中挑選）</span>
+              <h4 className="th mb-2">
+                個股推薦原因<span className="ml-1">（從 {s.members} 檔中挑選）</span>
               </h4>
               <ol className="space-y-3">
                 {p.stocks.map((st, i) => (
@@ -199,14 +206,14 @@ function PickCard({ pick: p, market }: { pick: SectorPick; market: SectorReport[
 
           {p.news && p.news.headlines.length > 0 && (
             <div>
-              <h4 className="mb-1 text-xs font-medium text-muted">族群新聞</h4>
+              <h4 className="th mb-1">族群新聞</h4>
               <ul className="space-y-1 text-sm">
                 {p.news.headlines.slice(0, 3).map((n) => (
                   <li key={n.link} className="truncate">
                     <a href={n.link} target="_blank" rel="noopener noreferrer" className="hover:text-accent hover:underline" title={n.title}>
                       {n.title}
                     </a>
-                    <span className="ml-1 text-xs text-muted">· {n.source}</span>
+                    <span className="ml-1 text-xs text-muted">{n.source}</span>
                   </li>
                 ))}
               </ul>
@@ -220,11 +227,11 @@ function PickCard({ pick: p, market }: { pick: SectorPick; market: SectorReport[
 
 function Meter({ label, value }: { label: string; value: number | null }) {
   return (
-    <div className="rounded-lg bg-surface-2 px-1 py-1.5">
+    <div>
       <dt className="text-[11px] text-muted">{label}</dt>
       <dd className="tabular text-base font-semibold">{value ?? "—"}</dd>
-      <div className="mx-auto mt-1 h-1 w-4/5 overflow-hidden rounded-full bg-border" aria-hidden>
-        <div className="h-full rounded-full bg-accent" style={{ width: `${value ?? 0}%` }} />
+      <div className="mt-1 h-0.5 w-full bg-border" aria-hidden>
+        <div className="h-full bg-accent" style={{ width: `${value ?? 0}%` }} />
       </div>
     </div>
   );
@@ -234,7 +241,7 @@ function RankingTable({ rows }: { rows: SectorStats[] }) {
   return (
     <div className="overflow-x-auto border-t border-border">
       <table className="tabular w-full min-w-[900px] text-sm">
-        <thead className="bg-surface-2 text-xs text-muted">
+        <thead className="th bg-surface-2">
           <tr>
             {["族群", "檔數", "近5日漲幅", "上漲比例", "法人買賣超", "占成交值", "月營收年增", "本益比", "技術", "籌碼", "基本", "評價"].map((h, i) => (
               <th key={h} className={`px-3 py-2 font-normal ${i === 0 ? "text-left" : "text-right"}`}>
@@ -245,11 +252,11 @@ function RankingTable({ rows }: { rows: SectorStats[] }) {
         </thead>
         <tbody className="divide-y divide-border">
           {rows.map((s) => (
-            <tr key={s.industry}>
+            <tr key={s.industry} className="hover:bg-surface-2">
               <td className="px-3 py-1.5">{s.industry}</td>
               <td className="px-3 py-1.5 text-right">{s.members}</td>
               <td className={`px-3 py-1.5 text-right ${trendClass(s.ret5)}`}>
-                {trendArrow(s.ret5)}
+                <span aria-hidden className="mr-0.5 text-[9px]">{trendArrow(s.ret5)}</span>
                 {fmtPct(s.ret5, 2)}
               </td>
               <td className="px-3 py-1.5 text-right">{fmtNum(s.upShare, 0)}%</td>
@@ -275,58 +282,52 @@ function RankingTable({ rows }: { rows: SectorStats[] }) {
 
 function StockPick({ stock: st, rank }: { stock: PickStock; rank: number }) {
   return (
-    <li className="rounded-lg border border-border p-3">
+    <li className="border border-border p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="tabular flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs text-muted">
-            {rank}
-          </span>
+          <span className="tabular text-xs text-muted">{String(rank).padStart(2, "0")}</span>
           <Link href={`/stock/${st.code}`} className="font-semibold hover:text-accent hover:underline">
-            {st.code} {st.name}
+            <span className="tabular">{st.code}</span> {st.name}
           </Link>
-          {st.market === "上櫃" && <span className="rounded bg-surface-2 px-1 text-[10px] text-muted">櫃</span>}
+          {st.market === "上櫃" && <span className="rounded-sm border border-border px-1 text-[10px] text-muted">櫃</span>}
           <StarButton code={st.code} name={st.name} />
         </div>
         <div className="tabular shrink-0 text-right text-sm">
           {fmtPrice(st.close)}{" "}
-          <span className={trendClass(st.ret5)}>
-            {trendArrow(st.ret5)}
-            {fmtPct(st.ret5, 1)}
-          </span>
-          <div className="text-[10px] text-muted">近 5 日 · 推薦分數 {st.score}</div>
+          <span className={trendClass(st.ret5)}>{fmtPct(st.ret5, 1)}</span>
+          <div className="text-[10px] text-muted">5 日漲跌・推薦分數 {st.score}</div>
         </div>
       </div>
 
-      <p className="mt-2 text-xs font-medium text-muted">推薦原因</p>
-      <ul className="mt-1 space-y-1 text-[13px] leading-relaxed">
+      <dl className="mt-2 space-y-1.5 text-[13px] leading-relaxed">
         {st.reasons.map((r) => (
-          <li key={r.dimension}>
-            <span className="mr-1 rounded bg-surface-2 px-1 py-0.5 text-[11px] text-muted">{r.dimension}</span>
-            {r.dimension === "新聞面" && st.news?.top ? (
-              <>
-                近 7 天個股新聞 {st.news.count} 則（偏多 {st.news.positive}、偏空 {st.news.negative}），例如
-                <a href={st.news.top.link} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
-                  「{st.news.top.title}」
-                </a>
-              </>
-            ) : (
-              r.text
-            )}
-          </li>
+          <div key={r.dimension}>
+            <dt className="text-[11px] text-muted">{r.dimension}</dt>
+            <dd>
+              {r.dimension === "新聞面" && st.news?.top ? (
+                <>
+                  近 7 天個股新聞 {st.news.count} 則（偏多 {st.news.positive}、偏空 {st.news.negative}），例如
+                  <a href={st.news.top.link} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                    「{st.news.top.title}」
+                  </a>
+                </>
+              ) : (
+                r.text
+              )}
+            </dd>
+          </div>
         ))}
-      </ul>
+      </dl>
 
       {st.risks.length > 0 && (
-        <p className="mt-2 text-xs text-warn">
-          <span aria-hidden>⚠ </span>
-          <span className="sr-only">風險：</span>
-          {st.risks.join("；")}
-        </p>
+        <div className="mt-2">
+          <RiskBlock items={st.risks} />
+        </div>
       )}
-      <p className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-xs text-muted">
+      <p className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-border pt-2 text-xs text-muted">
         <span>觀察買點：{st.watchPrice}</span>
         <Link href={`/stock/${st.code}#entry`} className="text-accent hover:underline">
-          完整進場價評估 →
+          完整進場價評估
         </Link>
       </p>
     </li>

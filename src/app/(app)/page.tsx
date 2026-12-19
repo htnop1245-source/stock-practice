@@ -2,26 +2,14 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getSectorReport } from "@/lib/analysis/sectors";
 import SectorPicks from "@/components/SectorPicks";
-import Link from "next/link";
 import MarketIndices from "@/components/MarketIndices";
 import StockSearch from "@/components/StockSearch";
 import WatchlistOverview from "@/components/WatchlistOverview";
 
 export default function Home() {
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">今日總覽</h1>
-          <p className="mt-1 text-sm text-muted">你關注的股票，以及本週值得觀察買進的族群與個股。</p>
-        </div>
-        <Link
-          href="/screener"
-          className="rounded-lg border border-border px-3 py-1.5 text-sm hover:border-accent"
-        >
-          全市場選股 →
-        </Link>
-      </div>
+    <div className="space-y-7">
+      <h1 className="sr-only">總覽</h1>
       <MarketIndices />
       <StockSearch />
       <WatchlistOverview />

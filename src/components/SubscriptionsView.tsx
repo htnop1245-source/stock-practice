@@ -182,7 +182,7 @@ export default function SubscriptionsView() {
           <Link href="/" className="mx-1 text-accent underline">
             快速選股
           </Link>
-          點表格左側的 ☆、在個股頁按「☆ 訂閱」。
+          點表格左側的星號，或在個股頁按「訂閱」。
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">

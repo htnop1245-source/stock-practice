@@ -27,24 +27,29 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
-        <header className="border-b border-border bg-surface">
-          <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3">
-            <Link href="/" className="text-base font-semibold">
-              台股進場價評估
+        <header className="sticky top-0 z-30 bg-nav text-nav-fg">
+          <div className="mx-auto flex h-12 max-w-7xl items-center gap-3 px-4 sm:gap-6">
+            <Link href="/" className="flex shrink-0 items-center gap-2">
+              <span
+                aria-hidden
+                className="flex h-6 w-6 items-center justify-center rounded-sm bg-nav-fg text-[11px] font-bold tracking-tight text-nav"
+              >
+                TW
+              </span>
+              <span className="hidden text-sm font-semibold tracking-wide sm:inline">台股進場價評估</span>
             </Link>
-            <span className="hidden text-sm text-muted sm:inline">
-              基本面 · 技術面 · 籌碼面
-            </span>
             <Suspense fallback={<div className="ml-auto h-8 w-40" />}>
               <UserMenu />
             </Suspense>
           </div>
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
-        <footer className="border-t border-border bg-surface">
-          <div className="mx-auto max-w-7xl px-4 py-4 text-xs leading-relaxed text-muted">
-            資料來源：FinMind、臺灣證券交易所 OpenAPI、公開資訊觀測站（經證交所開放資料）、臺灣集中保管結算所開放資料。
-            本網站所有分數與價格皆為規則式計算的參考值，不構成投資建議，投資前請自行判斷並承擔風險。
+        <footer className="border-t border-border">
+          <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-5 text-[11px] leading-relaxed text-muted">
+            <p>
+              資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣期貨交易所、公開資訊觀測站、臺灣集中保管結算所、FinMind。
+            </p>
+            <p>本網站之分數與價格皆為規則式計算之參考值，不構成投資建議；投資前請自行判斷並承擔風險。</p>
           </div>
         </footer>
       </body>

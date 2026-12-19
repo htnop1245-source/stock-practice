@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ScreenerData, ScreenerRow } from "@/lib/analysis/screener";
 import { fmtNum, fmtPct, fmtPrice, trendArrow, trendClass } from "./format";
+import StarIcon from "./StarIcon";
 import { useWatchlist } from "./useWatchlist";
 
 type SortKey = keyof Pick<
@@ -49,7 +50,7 @@ const PRESETS: Preset[] = [
     filter: () => true,
     sort: { key: "valueYi", dir: -1 },
   },
-  { id: "watch", label: "我的訂閱", hint: "點表格左側 ☆ 訂閱股票", filter: () => true },
+  { id: "watch", label: "我的訂閱", hint: "點表格左側星號訂閱股票", filter: () => true },
 ];
 
 const PAGE_SIZE = 50;
@@ -212,10 +213,10 @@ export default function Screener({ data }: { data: ScreenerData }) {
                 resetPage();
               }}
               title={p.hint}
-              className={`rounded-full border px-3 py-1 text-sm transition-colors ${
+              className={`rounded-md border px-3 py-1 text-sm transition-colors ${
                 presetId === p.id
-                  ? "border-accent bg-accent text-white"
-                  : "border-border bg-surface-2 text-muted hover:text-foreground"
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-surface text-muted hover:border-border-strong hover:text-foreground"
               }`}
             >
               {p.label}
@@ -314,9 +315,9 @@ export default function Screener({ data }: { data: ScreenerData }) {
                     }}
                     aria-label={watch.has(r.code) ? `取消訂閱 ${r.name}` : `訂閱 ${r.name}`}
                     aria-pressed={watch.has(r.code)}
-                    className={watch.has(r.code) ? "text-warn" : "text-muted hover:text-foreground"}
+                    className={`flex items-center ${watch.has(r.code) ? "text-warn" : "text-muted/70 hover:text-foreground"}`}
                   >
-                    {watch.has(r.code) ? "★" : "☆"}
+                    <StarIcon filled={watch.has(r.code)} />
                   </button>
                 </td>
                 <td className="px-3 py-2">
@@ -343,7 +344,7 @@ export default function Screener({ data }: { data: ScreenerData }) {
             {visible.length === 0 && (
               <tr>
                 <td colSpan={11} className="px-3 py-10 text-center text-muted">
-                  {presetId === "watch" && !query ? "還沒有訂閱的股票，點表格左側的 ☆ 訂閱。" : "沒有符合條件的股票，試著放寬篩選條件。"}
+                  {presetId === "watch" && !query ? "還沒有訂閱的股票，點表格左側的星號訂閱。" : "沒有符合條件的股票，試著放寬篩選條件。"}
                 </td>
               </tr>
             )}

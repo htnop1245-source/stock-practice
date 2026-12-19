@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import StarIcon from "./StarIcon";
 import { useWatchlist } from "./useWatchlist";
 
 /** 個股頁的訂閱按鈕 */
@@ -20,11 +21,12 @@ export default function WatchButton({ code, name }: { code: string; name: string
           onClick={() => toggle(code, name)}
           disabled={status === "loading" || status === "idle"}
           aria-pressed={on}
-          className={`rounded-lg border px-3 py-1.5 text-sm disabled:opacity-50 ${
-            on ? "border-warn bg-warn-soft text-warn" : "border-border text-muted hover:text-foreground"
+          className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm disabled:opacity-50 ${
+            on ? "border-warn/50 text-warn" : "border-border-strong text-foreground hover:border-foreground"
           }`}
         >
-          {on ? "★ 已訂閱" : "☆ 訂閱"}
+          <StarIcon filled={on} />
+          {on ? "已訂閱" : "訂閱"}
           <span className="sr-only">{name}</span>
         </button>
       </div>

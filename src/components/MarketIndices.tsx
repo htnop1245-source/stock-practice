@@ -37,35 +37,29 @@ export default function MarketIndices() {
     };
   }, []);
 
-  if (!items) {
-    return (
-      <div className="grid gap-3 sm:grid-cols-3" aria-busy={!error}>
-        {["加權指數", "櫃買指數", "台指期近月"].map((name) => (
-          <div key={name} className="rounded-xl border border-border bg-surface px-4 py-3">
-            <p className="text-sm text-muted">{name}</p>
-            <p className="mt-1 text-sm text-muted">{error ? "暫時無法取得" : "載入中…"}</p>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
+  const names = ["加權指數", "櫃買指數", "台指期近月"];
   return (
-    <section aria-label="大盤行情" className="grid gap-3 sm:grid-cols-3">
-      {items.map((q) => (
-        <div key={q.id} className="rounded-xl border border-border bg-surface px-4 py-3">
-          <p className="flex items-baseline justify-between gap-2 text-sm">
-            <span className="font-medium">{q.name}</span>
-            {q.label && <span className="text-xs text-muted">{q.label}</span>}
-          </p>
-          <p className="tabular mt-1 flex flex-wrap items-baseline gap-x-3">
-            <span className={`text-2xl font-semibold ${trendClass(q.change)}`}>{fmtNum(q.last, 2)}</span>
-            <span className={`text-sm ${trendClass(q.change)}`}>
-              <span aria-hidden className="mr-0.5 text-[10px]">{trendArrow(q.change)}</span>
-              {q.change !== null ? fmtNum(Math.abs(q.change), 2) : "—"}（{fmtPct(q.changePct, 2)}）
-            </span>
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted">{q.time ?? "—"}</p>
+    <section
+      aria-label="大盤行情"
+      aria-busy={!items && !error}
+      className="grid divide-y divide-border border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+    >
+      {(items ?? names.map((name) => ({ id: name, name, label: null, last: null, change: null, changePct: null, time: null }))).map((q) => (
+        <div key={q.id} className="flex items-center justify-between gap-4 px-4 py-2.5">
+          <div className="min-w-0">
+            <p className="text-xs font-medium">{q.name}</p>
+            <p className="truncate text-[11px] text-muted">
+              {items ? [q.label, q.time].filter(Boolean).join("・") || "—" : error ? "暫時無法取得" : "載入中…"}
+            </p>
+          </div>
+          <div className={`tabular text-right ${trendClass(q.change)}`}>
+            <p className="text-lg font-semibold leading-tight">{fmtNum(q.last, 2)}</p>
+            <p className="text-xs">
+              <span aria-hidden className="mr-0.5 text-[9px]">{trendArrow(q.change)}</span>
+              {q.change !== null ? fmtNum(Math.abs(q.change), 2) : "—"}
+              <span className="ml-1.5">{fmtPct(q.changePct, 2)}</span>
+            </p>
+          </div>
         </div>
       ))}
     </section>
