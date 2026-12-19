@@ -10,6 +10,7 @@ import {
   NewsSection,
   TechnicalSection,
   VerdictSection,
+  AiSection,
 } from "./sections";
 
 const SLOW_HINT =
@@ -32,6 +33,7 @@ export default function StockPage({ params }: PageProps<"/stock/[code]">) {
       <nav aria-label="分析區塊" className="flex flex-wrap gap-2 text-sm">
         {[
           ["#summary", "綜合建議"],
+          ["#ai", "AI 工具"],
           ["#entry", "進出場價"],
           ["#technical", "技術面"],
           ["#fundamental", "基本面"],
@@ -46,6 +48,10 @@ export default function StockPage({ params }: PageProps<"/stock/[code]">) {
 
       <Suspense fallback={<SectionSkeleton title="綜合建議" message={SLOW_HINT} />}>
         <VerdictSection code={code} />
+      </Suspense>
+
+      <Suspense fallback={<SectionSkeleton title="AI 工具" />}>
+        <AiSection code={code} />
       </Suspense>
 
       <Suspense fallback={<SectionSkeleton title="進出場價評估" message={SLOW_HINT} />}>

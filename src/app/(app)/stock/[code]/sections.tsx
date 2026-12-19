@@ -11,6 +11,9 @@ import {
 import type { Source, Tone } from "@/lib/analysis/types";
 import { getVerdictReport } from "@/lib/analysis/verdict";
 import EntryLadder from "@/components/EntryLadder";
+import StockAiTools from "@/components/ai/StockAiTools";
+import { getSessionUser } from "@/lib/auth/session";
+import { getIntegrationStatus } from "@/lib/integrations";
 import NewsList, { type NewsView } from "@/components/NewsList";
 import { BarChart, LineChart } from "@/components/MiniCharts";
 import PriceChart from "@/components/PriceChart";
@@ -32,6 +35,18 @@ async function resolve(code: Promise<string>) {
   const c = await code;
   await connection();
   return c;
+}
+
+/** 目前使用者是否已設定 AI 金鑰、通知管道 */
+async function integrationFlags() {
+  const user = await getSessionUser();
+  if (!user) return { hasAi: false, hasNotify: false };
+  try {
+    const s = await getIntegrationStatus(user.id);
+    return { hasAi: s.ai !== null, hasNotify: s.notify !== null };
+  } catch {
+    return { hasAi: false, hasNotify: false };
+  }
 }
 
 function SourceTag({ source }: { source: Source }) {
@@ -279,6 +294,12 @@ export async function EntrySection({ code }: Props) {
           <li key={n}>{n}</li>
         ))}
       </ul>
+
+      <p className="mt-4 text-xs">
+        <a href="#ai" className="text-accent hover:underline">
+          想在到價時收到通知？到上方「AI 工具」的「到價通知」一鍵帶入以上價位 ↑
+        </a>
+      </p>
     </Card>
   );
 }
@@ -940,6 +961,29 @@ export async function VerdictSection({ code }: Props) {
       )}
 
       <p className="mt-4 text-[11px] text-muted">以上為依公開資料計算的參考結果，不構成投資建議，請自行判斷並控制風險。</p>
+    </Card>
+  );
+}
+
+// ───────────────────────── AI 研究助理 ─────────────────────────
+
+export async function AiSection({ code }: Props) {
+  const c = await resolve(code);
+  let o;
+  try {
+    o = await getOverview(c);
+  } catch {
+    return null;
+  }
+  const { hasAi, hasNotify } = await integrationFlags();
+  return (
+    <Card
+      id="ai"
+      title="AI 工具"
+      subtitle="使用你自己的 Gemini / Claude API key 與通知管道：點選下方按鈕產生研究報告、提問、摘要新聞或設定到價通知"
+    >
+      <StockAiTools code={c} name={o.name} hasAi={hasAi} hasNotify={hasNotify} />
+      <p className="mt-4 text-[11px] text-muted">AI 內容依本站公開資料產生，可能有誤，不構成投資建議。</p>
     </Card>
   );
 }

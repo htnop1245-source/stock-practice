@@ -8,8 +8,17 @@ import StarButton from "./StarButton";
 
 const CODE_RE = /^[0-9][0-9A-Z]{3,5}$/;
 
-/** 首頁搜尋欄：輸入代號或名稱，即時顯示符合的股票，選取後開啟個股分析頁 */
-export default function StockSearch() {
+/**
+ * 股票搜尋欄：輸入代號或名稱，即時顯示符合的股票。
+ * 預設選取後開啟個股分析頁；傳入 onPick 時改為回傳選到的股票（例如 AI 工具頁選股）。
+ */
+export default function StockSearch({
+  onPick,
+  placeholder = "搜尋個股：輸入代號或名稱，例如 2330、台積電",
+}: {
+  onPick?: (code: string, name: string) => void;
+  placeholder?: string;
+} = {}) {
   const router = useRouter();
   const listId = useId();
   const [query, setQuery] = useState("");
@@ -54,6 +63,11 @@ export default function StockSearch() {
 
   const go = (code: string) => {
     setOpen(false);
+    if (onPick) {
+      onPick(code, items.find((s) => s.code === code)?.name ?? code);
+      setQuery("");
+      return;
+    }
     router.push(`/stock/${code}`);
   };
 
@@ -105,7 +119,7 @@ export default function StockSearch() {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="搜尋個股：輸入代號或名稱，例如 2330、台積電"
+          placeholder={placeholder}
           className="w-full bg-transparent text-sm outline-none placeholder:text-muted"
         />
         {status === "loading" && <span className="shrink-0 text-xs text-muted">搜尋中…</span>}

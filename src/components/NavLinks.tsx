@@ -8,6 +8,8 @@ const LINKS = [
   { href: "/dashboard", label: "總覽" },
   { href: "/screener", label: "全市場選股" },
   { href: "/subscriptions", label: "我的訂閱" },
+  { href: "/ai", label: "AI 工具" },
+  { href: "/settings", label: "設定" },
 ];
 
 /** 頁首主選單：目前所在頁面以底線標示；「我的訂閱」顯示關注檔數 */
