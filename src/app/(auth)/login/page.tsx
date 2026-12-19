@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import AuthForm from "../AuthForm";
 
-export const metadata: Metadata = { title: "登入｜台股進場價評估" };
+export const metadata: Metadata = { title: "登入｜台股分析網" };
 
 export default function LoginPage() {
   return (

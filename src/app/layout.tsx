@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "台股選股與進場價評估",
+  title: "台股分析網",
   description: "整合證交所 OpenAPI、公開資訊觀測站與集保結算所資料，分析基本面、技術面、籌碼面",
 };
 
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               >
                 TW
               </span>
-              <span className="hidden text-sm font-semibold tracking-wide sm:inline">台股進場價評估</span>
+              <span className="hidden text-sm font-semibold tracking-wide sm:inline">台股分析網</span>
             </Link>
             <Suspense fallback={<div className="ml-auto h-8 w-40" />}>
               <UserMenu />

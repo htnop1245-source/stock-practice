@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import SubscriptionsView from "@/components/SubscriptionsView";
 
 export const metadata: Metadata = {
-  title: "我的訂閱｜台股進場價評估",
+  title: "我的訂閱｜台股分析網",
 };
 
 export default function SubscriptionsPage() {

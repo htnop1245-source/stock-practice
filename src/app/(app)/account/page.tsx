@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { findUserById, GENDERS } from "@/lib/auth/users";
 import ProfileForm from "./ProfileForm";
 
-export const metadata: Metadata = { title: "會員資料｜台股進場價評估" };
+export const metadata: Metadata = { title: "會員資料｜台股分析網" };
 
 export default function AccountPage() {
   return (

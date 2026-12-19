@@ -5,7 +5,7 @@ import { getScreenerData } from "@/lib/analysis/screener";
 import Screener from "@/components/Screener";
 
 export const metadata: Metadata = {
-  title: "全市場選股｜台股進場價評估",
+  title: "全市場選股｜台股分析網",
 };
 
 export default function ScreenerPage() {

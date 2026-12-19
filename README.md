@@ -1,4 +1,4 @@
-# stock-practice：台股選股與進場價評估
+# stock-practice：台股分析網
 
 Next.js（App Router）練習專案，整合台股公開資料，從基本面、技術面、籌碼面、新聞面分析個股並估算參考進場價。
 
