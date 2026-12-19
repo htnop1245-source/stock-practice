@@ -1,7 +1,7 @@
 // 證券櫃檯買賣中心（櫃買中心）OpenAPI：上櫃股票的全市場資料。不需要 token。
 // 欄位格式與證交所大致相同，轉成同樣的型別，方便和上市資料合併使用。
 
-import { cached, DAY, HOUR, MINUTE } from "./cache";
+import { cached, DAY, HOUR, MARKET_SWR, MINUTE } from "./cache";
 import { fetchJson } from "./http";
 import { num, rocToIso, rocYmToIso } from "./parse";
 import type { Company, MonthlyRevenue, Quote, Valuation } from "./types";
@@ -40,7 +40,7 @@ export function getTpexQuotes(): Promise<Record<string, Quote>> {
           transactions: num(r.TransactionNumber),
         })),
     );
-  });
+  }, MARKET_SWR);
 }
 
 /** 上櫃股票本益比、殖利率、股價淨值比 */
@@ -58,7 +58,7 @@ export function getTpexValuations(): Promise<Record<string, Valuation>> {
         };
       }),
     );
-  });
+  }, MARKET_SWR);
 }
 
 /** 上櫃公司基本資料 */
@@ -78,7 +78,7 @@ export function getTpexCompanies(): Promise<Record<string, Company>> {
         website: (r.WebAddress ?? "").trim(),
       })),
     );
-  });
+  }, MARKET_SWR);
 }
 
 /** 上櫃公司每月營業收入（最近一個月；欄位與證交所 t187ap05_L 相同） */
@@ -98,5 +98,5 @@ export function getTpexRevenues(): Promise<Record<string, MonthlyRevenue>> {
         note: (r["備註"] ?? "").trim(),
       })),
     );
-  });
+  }, MARKET_SWR);
 }

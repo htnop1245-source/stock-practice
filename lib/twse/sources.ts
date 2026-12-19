@@ -9,7 +9,7 @@
 // 所有結果都經過 MongoDB 快取（lib/twse/cache.ts）。
 
 import { getDb } from "@/lib/mongodb";
-import { cached, DAY, HOUR, MINUTE } from "./cache";
+import { cached, DAY, HOUR, MARKET_SWR, MINUTE } from "./cache";
 import { fetchJson, fetchText } from "./http";
 import { isoToCompact, num, pick, rocToIso, rocYmToIso, taipeiToday } from "./parse";
 import type {
@@ -61,7 +61,7 @@ export function getQuotes(): Promise<ByCode<Quote>> {
         transactions: num(r.Transaction),
       })),
     );
-  });
+  }, MARKET_SWR);
 }
 
 /** 上市個股本益比、殖利率、股價淨值比（最近一個交易日） */
@@ -76,7 +76,7 @@ export function getValuations(): Promise<ByCode<Valuation>> {
         pb: num(r.PBratio),
       })),
     );
-  });
+  }, MARKET_SWR);
 }
 
 /** 融資融券餘額（最近一個交易日，單位：張） */
@@ -118,7 +118,7 @@ export function getCompanies(): Promise<ByCode<Company>> {
         website: (r["網址"] ?? "").trim(),
       })),
     );
-  });
+  }, MARKET_SWR);
 }
 
 /** 上市公司每月營業收入（最近一個月） */
@@ -138,7 +138,7 @@ export function getMonthlyRevenues(): Promise<ByCode<MonthlyRevenue>> {
         note: (r["備註"] ?? "").trim(),
       })),
     );
-  });
+  }, MARKET_SWR);
 }
 
 const STATEMENT_TYPES = ["ci", "basi", "bd", "fh", "ins", "mim"] as const;

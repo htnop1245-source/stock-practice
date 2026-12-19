@@ -13,7 +13,7 @@
 // 每種觀點選出一個族群（三個族群不重複）。
 
 import { getStockNews, getTopicNews, headlineTone, type NewsItem, type TopicNews } from "@/lib/news/rss";
-import { cached, MINUTE } from "@/lib/twse/cache";
+import { cached, DAY, MINUTE } from "@/lib/twse/cache";
 import { getMarketDay, getRecentTradingDates } from "@/lib/twse/daily";
 import { median } from "./indicators";
 import { getScreenerData, type ScreenerRow } from "./screener";
@@ -570,5 +570,5 @@ export function getSectorReport(): Promise<SectorReport> {
       picks,
       ranking: [...stats].sort((a, b) => overall(b) - overall(a)),
     };
-  });
+  }, { staleWhileRevalidate: DAY });
 }
