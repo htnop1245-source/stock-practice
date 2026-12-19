@@ -327,7 +327,7 @@ function StockPick({ stock: st, rank }: { stock: PickStock; rank: number }) {
       <p className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-border pt-2 text-xs text-muted">
         <span>觀察買點：{st.watchPrice}</span>
         <Link href={`/stock/${st.code}#entry`} className="text-accent hover:underline">
-          完整進場價評估
+          完整進出場價評估
         </Link>
       </p>
     </li>

@@ -1,10 +1,10 @@
 import type { EntryReport } from "@/lib/analysis/types";
 import { fmtPrice } from "./format";
 
-// 價格刻度尺：便宜 / 合理 / 偏高 / 昂貴 四個區間，標出現價、建議進場價與停損。
+// 價格刻度尺：便宜 / 合理 / 偏高 / 昂貴 四個區間，標出現價、建議進場價、停利與停損。
 export default function EntryLadder({ report }: { report: EntryReport }) {
-  const { cheap, fair, expensive, close, entry1, entry2, stopLoss } = report;
-  const points = [cheap, fair, expensive, close, entry1, entry2, stopLoss].filter(
+  const { cheap, fair, expensive, close, entry1, entry2, stopLoss, exit1, exit2 } = report;
+  const points = [cheap, fair, expensive, close, entry1, entry2, stopLoss, exit1, exit2].filter(
     (v): v is number => v !== null,
   );
   if (points.length < 2) return null;
@@ -27,7 +27,11 @@ export default function EntryLadder({ report }: { report: EntryReport }) {
     { v: stopLoss, label: "停損", cls: "bg-muted" },
     { v: entry2, label: "第二批", cls: "bg-accent" },
     { v: entry1, label: "第一批", cls: "bg-accent" },
-  ].filter((m): m is { v: number; label: string; cls: string } => m.v !== null);
+    { v: exit1, label: "停利一", cls: "bg-up" },
+    { v: exit2, label: "停利二", cls: "bg-up" },
+  ]
+    .filter((m): m is { v: number; label: string; cls: string } => m.v !== null)
+    .sort((a, b) => a.v - b.v);
 
   return (
     <div className="pt-1" aria-hidden>
@@ -66,13 +70,13 @@ export default function EntryLadder({ report }: { report: EntryReport }) {
         )}
       </div>
 
-      {/* 下方：進場與停損標記 */}
-      <div className="relative mt-1 h-12">
+      {/* 下方：進場、停利與停損標記（依價格排序，分三排錯開避免重疊） */}
+      <div className="relative mt-1 h-[4.5rem]">
         {markers.map((m, idx) => (
           <div
             key={m.label}
             className="absolute -translate-x-1/2 text-center"
-            style={{ left: pos(m.v), top: idx % 2 ? 22 : 0 }}
+            style={{ left: pos(m.v), top: (idx % 3) * 22 }}
           >
             <div className={`mx-auto h-2 w-2 rounded-full ${m.cls}`} />
             <div className="tabular whitespace-nowrap text-[11px]">

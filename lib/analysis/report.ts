@@ -74,7 +74,7 @@ const toYi = (n: number | null) => (n === null ? null : round(n / 1e8, 2));
 
 function makeScore(base: number, reasons: ScoredReason[]): Score {
   const score = Math.max(0, Math.min(100, Math.round(base + reasons.reduce((a, r) => a + r.delta, 0))));
-  return { score, reasons: reasons.map(({ text, tone }) => ({ text, tone })) };
+  return { score, reasons: reasons.map(({ text, tone, delta }) => ({ text, tone, weight: Math.abs(delta) })) };
 }
 
 function warnFallback(what: string, error: unknown) {
@@ -1056,8 +1056,72 @@ export async function getEntryReport(code: string): Promise<EntryReport> {
   }
   const stopLoss = entry2 !== null ? Math.min(entry2, technical.low60) * 0.93 : null;
 
+  // ── 出場：停利目標 ──
+  // 目標價至少要比參考進場價高 5%、比現價高 2%，避免「一買就到停利」
+  const ref = entry1 ?? close;
+  const floor = Math.max(ref * 1.05, close * 1.02);
+  const resistanceAbove = (min: number) => technical.resistances.find((l) => l.price >= min)?.price ?? null;
+  const valuationTargets = [fair, expensive].filter((v): v is number => v !== null && v >= floor);
+  const exit1Raw = valuationTargets[0] ?? resistanceAbove(floor) ?? floor * 1.05;
+  const exit2Raw =
+    valuationTargets.find((v) => v >= exit1Raw * 1.05) ?? resistanceAbove(exit1Raw * 1.05) ?? exit1Raw * 1.1;
+  const exit1 = tickRound(exit1Raw);
+  const exit2 = tickRound(exit2Raw);
+
+  // ── 出場：移動停利（月線或近 60 日高點回落 10%，取較高且低於現價者）──
+  const trailCandidates = [
+    { price: technical.ma.ma20, basis: "跌破 20 日均線（月線）" },
+    { price: technical.high60 * 0.9, basis: "自近 60 日高點回落 10%" },
+  ].filter((c): c is { price: number; basis: string } => c.price !== null && c.price < close);
+  const trail = trailCandidates.sort((a, b) => b.price - a.price)[0] ?? null;
+
+  const e1 = entry1 !== null ? tickRound(entry1) : null;
+  const sl = stopLoss !== null ? tickRound(stopLoss) : null;
+  // 報酬風險比：兩批等量進場的平均成本，對上兩段等量停利的平均賣價與停損
+  const e2 = entry2 !== null ? tickRound(entry2) : null;
+  const avgCost = e1 !== null ? (e2 !== null ? (e1 + e2) / 2 : e1) : null;
+  const avgExit = (exit1 + exit2) / 2;
+  const riskReward =
+    avgCost !== null && sl !== null && avgCost > sl && avgExit > avgCost
+      ? round((avgExit - avgCost) / (avgCost - sl), 1)
+      : null;
+
+  // ── 出場：給目前持有者的建議 ──
+  const trailText = trail ? `收盤${trail.basis}（${fmt(trail.price, 2)}）出場` : "股價已低於月線或自高點回落逾 10%，短線偏弱，反彈不過月線宜減碼";
+  let exitAdvice: EntryReport["exitAdvice"];
+  if (expensive !== null && close >= expensive) {
+    exitAdvice = {
+      label: "分批減碼",
+      tone: "bad",
+      detail: `現價已達昂貴價 ${fmt(expensive, 2)}，持有者可分批獲利了結；剩餘部位以移動停利保護，${trailText}。`,
+    };
+  } else if (fair !== null && close >= fair) {
+    exitAdvice = {
+      label: "續抱、設好停利",
+      tone: "neutral",
+      detail: `現價高於合理價 ${fmt(fair, 2)}，可抱往昂貴價 ${fmt(expensive!, 2)} 附近分批停利；${trailText}。`,
+    };
+  } else if (fair !== null) {
+    exitAdvice = {
+      label: "續抱",
+      tone: "good",
+      detail: `現價低於合理價 ${fmt(fair, 2)}，尚未進入停利區；第一停利看 ${fmt(exit1, 2)}${sl !== null ? `，跌破停損 ${fmt(sl, 2)} 全數出場` : ""}。`,
+    };
+  } else {
+    exitAdvice = {
+      label: "依技術面",
+      tone: "neutral",
+      detail: `缺少估價依據，停利以上方壓力 ${fmt(exit1, 2)} 為參考；${trailText}。`,
+    };
+  }
+
   notes.push("進場價 = 估價方法與技術面支撐的交集；第一批在合理價以下的最近支撐，第二批在便宜價附近。");
   notes.push("停損參考 = 第二批進場價與近 60 日低點取較低者，再下修 7%。");
+  notes.push(
+    "停利目標 = 合理價、昂貴價中，比參考進場價高 5% 以上且高於現價者；不足時改用上方技術壓力。第一停利賣出約一半，第二停利出清。",
+  );
+  notes.push("報酬風險比 = （兩段停利平均價 − 兩批進場平均成本）÷（平均成本 − 停損價），大於 2 較值得進場。");
+  notes.push("移動停利 = 20 日均線與近 60 日高點回落 10% 取較高者，收盤跌破代表趨勢轉弱，用來保護已有獲利。");
   notes.push(
     history.source === "FinMind"
       ? "本益比、股價淨值比區間取近 3 年每日資料的第 20 / 50 / 80 百分位，避免極端值影響（FinMind）。"
@@ -1077,9 +1141,15 @@ export async function getEntryReport(code: string): Promise<EntryReport> {
     fair,
     expensive,
     status,
-    entry1: entry1 !== null ? tickRound(entry1) : null,
-    entry2: entry2 !== null ? tickRound(entry2) : null,
-    stopLoss: stopLoss !== null ? tickRound(stopLoss) : null,
+    entry1: e1,
+    entry2: e2,
+    stopLoss: sl,
+    exit1,
+    exit2,
+    trailingStop: trail ? tickRound(trail.price) : null,
+    trailingBasis: trail?.basis ?? null,
+    riskReward,
+    exitAdvice,
     peBand: peBand && { ...peBand, low: round(peBand.low), mid: round(peBand.mid), high: round(peBand.high) },
     pbBand: pbBand && { ...pbBand, low: round(pbBand.low), mid: round(pbBand.mid), high: round(pbBand.high) },
     peHistory,

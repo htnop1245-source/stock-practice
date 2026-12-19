@@ -8,7 +8,8 @@ import {
   getTechnicalReport,
   StockNotFoundError,
 } from "@/lib/analysis/report";
-import type { Source } from "@/lib/analysis/types";
+import type { Source, Tone } from "@/lib/analysis/types";
+import { getVerdictReport } from "@/lib/analysis/verdict";
 import EntryLadder from "@/components/EntryLadder";
 import NewsList, { type NewsView } from "@/components/NewsList";
 import { BarChart, LineChart } from "@/components/MiniCharts";
@@ -127,10 +128,11 @@ export async function EntrySection({ code }: Props) {
     r = await getEntryReport(c);
   } catch (error) {
     if (error instanceof StockNotFoundError) return null;
-    return <SectionError title="進場價評估" error={error} />;
+    return <SectionError title="進出場價評估" error={error} />;
   }
-  const toneCls =
-    r.status.tone === "good" ? "bg-down-soft text-down" : r.status.tone === "bad" ? "bg-up-soft text-up" : "bg-surface-2";
+  const toneOf = (tone: typeof r.status.tone) =>
+    tone === "good" ? "bg-down-soft text-down" : tone === "bad" ? "bg-up-soft text-up" : "bg-surface-2";
+  const toneCls = toneOf(r.status.tone);
   const diff = (v: number | null) => (v === null ? undefined : `距現價 ${fmtPct(((v - r.close) / r.close) * 100)}`);
   const peLabels = r.peHistory.map((p) => p.date);
   const showPe = r.peBand && r.peHistory.some((p) => p.pe !== null);
@@ -138,8 +140,8 @@ export async function EntrySection({ code }: Props) {
   return (
     <Card
       id="entry"
-      title="進場價評估"
-      subtitle="綜合本益比、股價淨值比、殖利率三種估價法與技術面支撐，計算參考進場區間"
+      title="進出場價評估"
+      subtitle="綜合本益比、股價淨值比、殖利率三種估價法與技術面支撐壓力，計算參考進場區間與停利、停損價位"
       aside={
         <div className="flex items-center gap-2">
           <SourceTag source={r.source} />
@@ -149,11 +151,41 @@ export async function EntrySection({ code }: Props) {
     >
       <p className="mb-4 text-sm text-muted">{r.status.detail}</p>
 
+      <h3 className="mb-2 text-sm font-semibold">進場建議</h3>
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="現價" value={fmtPrice(r.close)} hint={`${r.closeDate} 收盤`} />
         <Stat label="第一批進場" value={fmtPrice(r.entry1)} hint={diff(r.entry1)} valueClass="text-accent" />
         <Stat label="第二批進場" value={fmtPrice(r.entry2)} hint={diff(r.entry2)} valueClass="text-accent" />
         <Stat label="停損參考" value={fmtPrice(r.stopLoss)} hint={diff(r.stopLoss)} />
+      </div>
+
+      <h3 className="mb-2 mt-5 text-sm font-semibold">出場建議</h3>
+      <div className={`mb-3 rounded-lg px-3 py-2.5 text-sm ${toneOf(r.exitAdvice.tone)}`}>
+        <span className="font-semibold">持有者：{r.exitAdvice.label}</span>
+        <span className="ml-2 text-foreground/80">{r.exitAdvice.detail}</span>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="第一停利（賣一半）" value={fmtPrice(r.exit1)} hint={diff(r.exit1)} valueClass="text-up" />
+        <Stat label="第二停利（出清）" value={fmtPrice(r.exit2)} hint={diff(r.exit2)} valueClass="text-up" />
+        <Stat
+          label="移動停利"
+          value={fmtPrice(r.trailingStop)}
+          hint={r.trailingBasis ? `收盤${r.trailingBasis}` : "已低於月線，短線偏弱"}
+        />
+        <Stat
+          label="報酬風險比"
+          value={r.riskReward !== null ? `${fmtNum(r.riskReward, 1)} : 1` : "—"}
+          hint={
+            r.riskReward === null
+              ? "資料不足"
+              : r.riskReward >= 2
+                ? "潛在報酬明顯大於風險"
+                : r.riskReward >= 1
+                  ? "報酬略大於風險"
+                  : "風險大於報酬，宜保守"
+          }
+        />
       </div>
 
       <div className="mt-5">
@@ -784,6 +816,130 @@ export async function NewsSection({ code }: Props) {
       {news.errors.length > 0 && <p className="mb-3 text-xs text-warn">{news.errors.join("；")}</p>}
       <NewsList items={items} />
       <p className="mt-4 text-xs text-muted">新聞標題與連結來自各媒體 RSS，點擊後前往原網站閱讀；內容不代表本網站立場。</p>
+    </Card>
+  );
+}
+// ───────────────────────── 綜合建議 ─────────────────────────
+
+// 台股慣例：紅色＝偏多、綠色＝偏空
+const VERDICT_TONE: Record<Tone, { soft: string; text: string; bar: string }> = {
+  good: { soft: "bg-up-soft", text: "text-up", bar: "bg-up" },
+  bad: { soft: "bg-down-soft", text: "text-down", bar: "bg-down" },
+  neutral: { soft: "bg-surface-2", text: "text-foreground", bar: "bg-muted" },
+};
+
+export async function VerdictSection({ code }: Props) {
+  const c = await resolve(code);
+  let v;
+  try {
+    v = await getVerdictReport(c);
+  } catch (error) {
+    if (error instanceof StockNotFoundError) return null;
+    return <SectionError title="綜合建議" error={error} />;
+  }
+  const act = VERDICT_TONE[v.action.tone];
+  const tr = VERDICT_TONE[v.trend.tone];
+  const { prices } = v;
+
+  return (
+    <Card
+      id="summary"
+      title="綜合建議"
+      subtitle="依技術面（趨勢）35%、基本面 30%、籌碼面 20%、評價 15% 加權，整理目前趨勢與操作方向"
+      aside={
+        <div className={`flex items-center gap-2 rounded-lg px-3 py-1.5 ${act.soft} ${act.text}`}>
+          <span className="tabular text-xl font-semibold">{v.score}</span>
+          <span className="text-xs">/ 100<br />綜合分數</span>
+        </div>
+      }
+    >
+      <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+        {/* 結論 */}
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`rounded-md px-3 py-1 text-base font-semibold ${act.soft} ${act.text}`}>
+              {v.action.label}
+            </span>
+            <span className={`rounded-md border border-border px-2.5 py-1 text-sm ${tr.text}`}>
+              目前趨勢：{v.trend.label}
+              {v.trend.change20 !== null && (
+                <span className="tabular ml-1.5 text-xs text-muted">近 20 日 {fmtPct(v.trend.change20)}</span>
+              )}
+            </span>
+          </div>
+          <p className="mt-3 text-sm leading-relaxed">{v.summary}</p>
+          <p className="mt-1.5 text-xs text-muted">{v.trend.detail}。</p>
+
+          <dl className="mt-4 grid grid-cols-3 gap-3">
+            {[
+              ["第一批進場", prices.entry1, "text-accent"],
+              ["第一停利", prices.exit1, "text-up"],
+              ["停損", prices.stopLoss, ""],
+            ].map(([label, value, cls]) => (
+              <div key={label as string} className="rounded-lg bg-surface-2 px-3 py-2">
+                <dt className="text-xs text-muted">{label}</dt>
+                <dd className={`tabular mt-0.5 font-semibold ${cls}`}>{fmtPrice(value as number | null)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        {/* 四個面向 */}
+        <ul className="space-y-2.5">
+          {v.dimensions.map((d) => {
+            const t = VERDICT_TONE[d.tone];
+            return (
+              <li key={d.key}>
+                <a href={d.anchor} className="group block rounded-lg border border-border px-3 py-2 transition-colors hover:border-border-strong">
+                  <div className="flex items-center gap-3">
+                    <span className="w-12 shrink-0 text-sm font-medium">{d.name}</span>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+                      <div className={`h-full rounded-full ${t.bar}`} style={{ width: `${d.score}%` }} />
+                    </div>
+                    <span className={`tabular w-24 shrink-0 text-right text-xs ${t.text}`}>
+                      {d.key === "valuation" ? d.label : `${d.score} · ${d.label}`}
+                    </span>
+                  </div>
+                  {d.highlight && <p className="mt-1 truncate text-xs text-muted group-hover:text-foreground">{d.highlight}</p>}
+                </a>
+              </li>
+            );
+          })}
+          {v.missing.length > 0 && (
+            <li className="text-xs text-muted">{v.missing.join("、")}資料暫時無法取得，未納入綜合分數。</li>
+          )}
+        </ul>
+      </div>
+
+      {(v.pros.length > 0 || v.risks.length > 0) && (
+        <div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+          {[
+            ["主要利多", v.pros, "text-up", "▲"],
+            ["主要風險", v.risks, "text-down", "▼"],
+          ].map(([title, items, cls, icon]) => (
+            <div key={title as string}>
+              <h3 className="mb-2 text-sm font-semibold">{title as string}</h3>
+              {(items as typeof v.pros).length ? (
+                <ul className="space-y-1.5 text-sm">
+                  {(items as typeof v.pros).map((p) => (
+                    <li key={p.text} className="flex gap-2">
+                      <span aria-hidden className={`mt-0.5 text-[10px] ${cls}`}>{icon as string}</span>
+                      <span>
+                        <span className="mr-1.5 text-xs text-muted">{p.dimension}</span>
+                        {p.text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">目前沒有明顯{title === "主要利多" ? "利多" : "風險"}訊號。</p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <p className="mt-4 text-[11px] text-muted">以上為依公開資料計算的參考結果，不構成投資建議，請自行判斷並控制風險。</p>
     </Card>
   );
 }

@@ -1,7 +1,8 @@
 import type { Company, Margin, MonthlyRevenue, ProfitAnalysis, Quote, TdccWeek, Valuation } from "@/lib/twse/types";
 
 export type Tone = "good" | "bad" | "neutral";
-export type Reason = { text: string; tone: Tone };
+/** weight：這條理由對分數的影響幅度（加減分的絕對值），用來挑出重點 */
+export type Reason = { text: string; tone: Tone; weight?: number };
 export type Score = { score: number; reasons: Reason[] };
 
 /** 資料來源標示 */
@@ -162,6 +163,17 @@ export type EntryReport = {
   entry1: number | null;
   entry2: number | null;
   stopLoss: number | null;
+  /** 第一停利：到價先賣出約一半 */
+  exit1: number | null;
+  /** 第二停利：到價出清剩餘部位 */
+  exit2: number | null;
+  /** 移動停利：持有者收盤跌破即出場，保護已有獲利 */
+  trailingStop: number | null;
+  trailingBasis: string | null;
+  /** 報酬風險比 = (兩段停利平均 − 兩批進場平均成本) ÷ (平均成本 − 停損) */
+  riskReward: number | null;
+  /** 目前持有者的出場建議 */
+  exitAdvice: { label: string; tone: Tone; detail: string };
   peBand: Band | null;
   pbBand: Band | null;
   peHistory: { date: string; pe: number | null; pb: number | null }[]; // 舊到新

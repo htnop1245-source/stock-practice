@@ -25,7 +25,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "台股分析網",
-  description: "整合證交所、櫃買中心、期交所與公開資訊觀測站資料，從基本面、技術面、籌碼面評分台股，並以三種估價法提供參考進場價。",
+  description: "整合證交所、櫃買中心、期交所與公開資訊觀測站資料，從基本面、技術面、籌碼面評分台股，並以三種估價法提供參考進場價與停利、停損價位。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

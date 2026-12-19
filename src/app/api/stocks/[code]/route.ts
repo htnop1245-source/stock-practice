@@ -8,8 +8,9 @@ import {
   getTechnicalReport,
   StockNotFoundError,
 } from "@/lib/analysis/report";
+import { getVerdictReport } from "@/lib/analysis/verdict";
 
-// GET /api/stocks/2330?section=overview|fundamental|technical|chips|entry|news
+// GET /api/stocks/2330?section=overview|fundamental|technical|chips|entry|news|verdict
 // 不帶 section 時回傳全部（第一次查詢某檔股票可能需要數十秒，因為證交所有請求頻率限制）
 const SECTIONS = {
   overview: getOverview,
@@ -18,6 +19,7 @@ const SECTIONS = {
   chips: getChipReport,
   entry: getEntryReport,
   news: getNewsReport,
+  verdict: getVerdictReport,
 } as const;
 
 export async function GET(request: Request, ctx: RouteContext<"/api/stocks/[code]">) {

@@ -124,10 +124,10 @@ export default function LandingPage() {
           <SectionIntro
             eyebrow="ENTRY PRICE"
             title="進場價，不只一個數字"
-            text="同時用本益比、股價淨值比、殖利率三種方法估算便宜價、合理價與昂貴價，並對照這檔股票自己的歷史區間。三種方法的區間重疊之處，就是比較有把握的價位。"
+            text="同時用本益比、股價淨值比、殖利率三種方法估算便宜價、合理價與昂貴價，並對照這檔股票自己的歷史區間。三種方法的區間重疊之處，就是比較有把握的價位。買進之後，也會給你兩段停利價、移動停利與停損，知道什麼時候該走。"
           >
             <Link href="/register" className="mt-8 inline-block text-sm text-accent hover:underline">
-              註冊後查看任一檔股票的進場價評估
+              註冊後查看任一檔股票的進出場價評估
             </Link>
           </SectionIntro>
 
