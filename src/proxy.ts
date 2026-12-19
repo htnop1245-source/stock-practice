@@ -5,7 +5,8 @@ import { NextResponse, type NextRequest } from "next/server";
 // session 是否真的有效，由 (app)/layout.tsx 與各 API 的 requireUser / requireApiUser 到 MongoDB 確認。
 
 const SESSION_COOKIE = "sp_session";
-const PUBLIC_PATHS = ["/login", "/register", "/api/auth/logout"];
+// "/" 是介紹服務的 landing page，不需登入
+const PUBLIC_PATHS = ["/", "/login", "/register", "/api/auth/logout"];
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -16,7 +17,7 @@ export function proxy(request: NextRequest) {
     return Response.json({ error: "請先登入" }, { status: 401 });
   }
   const login = new URL("/login", request.url);
-  if (pathname !== "/") login.searchParams.set("next", pathname + search);
+  login.searchParams.set("next", pathname + search);
   return NextResponse.redirect(login);
 }
 

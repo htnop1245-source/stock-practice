@@ -6,9 +6,11 @@ import { requireUser } from "@/lib/auth/session";
 // 無效（過期、已登出、偽造）時導向登入頁，頁面內容與資料都不會產生。
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-xl border border-border bg-surface" aria-busy="true" />}>
-      <AuthGate>{children}</AuthGate>
-    </Suspense>
+    <div className="mx-auto w-full max-w-7xl px-4 py-6">
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-xl border border-border bg-surface" aria-busy="true" />}>
+        <AuthGate>{children}</AuthGate>
+      </Suspense>
+    </div>
   );
 }
 

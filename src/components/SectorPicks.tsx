@@ -61,8 +61,8 @@ function Chevron() {
   );
 }
 
-/** 推薦原因摘要：每個面向一句關鍵數字 */
-function summaryReasons(s: SectorStats, m: SectorReport["market"], news: SectorPick["news"]) {
+/** 推薦原因摘要：每個面向一句關鍵數字（首頁介紹頁也使用） */
+export function summaryReasons(s: SectorStats, m: SectorReport["market"], news: SectorPick["news"]) {
   const items: { dimension: string; text: string }[] = [
     { dimension: "技術面", text: `近 5 日 ${fmtPct(s.ret5, 1)}（大盤 ${fmtPct(m.ret5, 1)}）` },
     { dimension: "籌碼面", text: `法人${s.instNetYi >= 0 ? "買超" : "賣超"} ${fmtNum(Math.abs(s.instNetYi), 0)} 億` },

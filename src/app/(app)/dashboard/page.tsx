@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { getSessionUser } from "@/lib/auth/session";
 import { Suspense } from "react";
 import { getSectorReport } from "@/lib/analysis/sectors";
 import SectorPicks from "@/components/SectorPicks";
@@ -9,13 +10,46 @@ import WatchlistOverview from "@/components/WatchlistOverview";
 export default function Home() {
   return (
     <div className="space-y-7">
-      <h1 className="sr-only">總覽</h1>
+      <Suspense fallback={<div className="h-12" />}>
+        <Greeting />
+      </Suspense>
       <MarketIndices />
       <StockSearch />
       <WatchlistOverview />
       <Suspense fallback={<SectorPicksSkeleton />}>
         <SectorPicksLoader />
       </Suspense>
+    </div>
+  );
+}
+
+const dateFmt = new Intl.DateTimeFormat("zh-TW", {
+  timeZone: "Asia/Taipei",
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  weekday: "long",
+});
+
+function greetingFor(hour: number) {
+  if (hour < 5) return "夜深了";
+  if (hour < 11) return "早安";
+  if (hour < 14) return "午安";
+  if (hour < 18) return "下午好";
+  return "晚安";
+}
+
+async function Greeting() {
+  await connection();
+  const user = await getSessionUser();
+  const now = new Date();
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Taipei", hour: "2-digit", hourCycle: "h23" }).format(now));
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-2">
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {greetingFor(hour)}{user ? `，${user.name}` : ""}
+      </h1>
+      <p className="tabular text-sm text-muted">{dateFmt.format(now)}</p>
     </div>
   );
 }

@@ -19,7 +19,7 @@ export default function StockPage({ params }: PageProps<"/stock/[code]">) {
   return (
     <div className="space-y-5">
       <nav className="text-sm">
-        <Link href="/" className="text-muted hover:text-foreground">
+        <Link href="/screener" className="text-muted hover:text-foreground">
           ← 回到選股列表
         </Link>
       </nav>
@@ -36,7 +36,7 @@ export default function StockPage({ params }: PageProps<"/stock/[code]">) {
           ["#chips", "籌碼面"],
           ["#news", "新聞"],
         ].map(([href, label]) => (
-          <a key={href} href={href} className="rounded-full border border-border bg-surface px-3 py-1 text-muted hover:text-foreground">
+          <a key={href} href={href} className="rounded-md border border-border bg-surface px-3 py-1 text-muted transition-colors hover:border-border-strong hover:text-foreground">
             {label}
           </a>
         ))}

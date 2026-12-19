@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useWatchlist } from "./useWatchlist";
 
 const LINKS = [
-  { href: "/", label: "總覽" },
+  { href: "/dashboard", label: "總覽" },
   { href: "/screener", label: "全市場選股" },
   { href: "/subscriptions", label: "我的訂閱" },
 ];
@@ -17,7 +17,7 @@ export default function NavLinks() {
   return (
     <nav aria-label="主選單" className="flex h-full items-stretch gap-1 text-sm">
       {LINKS.map((l) => {
-        const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+        const active = pathname.startsWith(l.href);
         return (
           <Link
             key={l.href}

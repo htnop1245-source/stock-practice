@@ -9,7 +9,7 @@ import { login, register, type AuthFormState } from "./actions";
 type Mode = "login" | "register";
 
 const INPUT =
-  "w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm outline-none focus:border-accent aria-[invalid=true]:border-up";
+  "w-full rounded-md border border-border-strong bg-surface px-3 py-2.5 text-sm outline-none transition-shadow focus:border-accent focus:ring-2 focus:ring-accent/15 aria-[invalid=true]:border-up";
 
 export default function AuthForm({ mode }: { mode: Mode }) {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(mode === "login" ? login : register, {});
@@ -77,7 +77,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-white disabled:opacity-60"
+        className="w-full rounded-md bg-nav py-2.5 text-sm font-medium text-nav-fg transition-opacity hover:opacity-90 disabled:opacity-60"
       >
         {pending ? "處理中…" : mode === "login" ? "登入" : "註冊並登入"}
       </button>

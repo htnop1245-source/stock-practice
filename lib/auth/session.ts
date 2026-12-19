@@ -80,6 +80,7 @@ export async function requireApiUser(): Promise<SessionUser | Response> {
 
 /** 只允許站內相對路徑，避免登入後被導到外部網站（open redirect） */
 export function safeNext(next: unknown): string {
-  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
-  return next;
+  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/dashboard";
+  // 首頁是介紹頁；登入後預設進入總覽
+  return next === "/" ? "/dashboard" : next;
 }

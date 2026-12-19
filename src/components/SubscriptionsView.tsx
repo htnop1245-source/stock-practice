@@ -179,8 +179,8 @@ export default function SubscriptionsView() {
       {watch.items.length === 0 ? (
         <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">
           還沒有訂閱任何股票。可以在上方輸入代號，或到
-          <Link href="/" className="mx-1 text-accent underline">
-            快速選股
+          <Link href="/screener" className="mx-1 text-accent underline">
+            全市場選股
           </Link>
           點表格左側的星號，或在個股頁按「訂閱」。
         </div>
