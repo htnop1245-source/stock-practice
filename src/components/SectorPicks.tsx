@@ -22,7 +22,7 @@ export default function SectorPicks({ report }: { report: SectorReport }) {
             本週觀察族群
           </h2>
           <p className="text-xs text-muted">
-            綜合 {dm(report.from)}–{dm(report.to)} 的技術面、籌碼面、基本面與新聞面，從三種角度各挑一個值得觀察買進的族群
+            {dm(report.from)}–{dm(report.to)}・從三種角度各挑一個值得觀察買進的族群
           </p>
         </div>
         <p className="tabular text-xs text-muted">
@@ -31,9 +31,9 @@ export default function SectorPicks({ report }: { report: SectorReport }) {
         </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         {report.picks.map((p) => (
-          <PickCard key={p.kind} pick={p} />
+          <PickCard key={p.kind} pick={p} market={m} />
         ))}
       </div>
 
@@ -51,18 +51,37 @@ export default function SectorPicks({ report }: { report: SectorReport }) {
   );
 }
 
-function PickCard({ pick: p }: { pick: SectorPick }) {
+/** 推薦原因摘要：每個面向一句關鍵數字 */
+function summaryReasons(s: SectorStats, m: SectorReport["market"], news: SectorPick["news"]) {
+  const items: { dimension: string; text: string }[] = [
+    { dimension: "技術面", text: `近 5 日 ${fmtPct(s.ret5, 1)}（大盤 ${fmtPct(m.ret5, 1)}）` },
+    { dimension: "籌碼面", text: `法人${s.instNetYi >= 0 ? "買超" : "賣超"} ${fmtNum(Math.abs(s.instNetYi), 0)} 億` },
+    {
+      dimension: "基本面",
+      text: s.revYoy !== null ? `營收年增 ${fmtPct(s.revYoy, 0)}・本益比 ${fmtNum(s.pe, 1)} 倍` : "月營收資料不足",
+    },
+  ];
+  if (news && news.count > 0) {
+    items.push({ dimension: "新聞面", text: `偏多 ${news.positive} 則・偏空 ${news.negative} 則` });
+  }
+  return items;
+}
+
+const SUMMARY_CAUTIONS = 2;
+
+function PickCard({ pick: p, market }: { pick: SectorPick; market: SectorReport["market"] }) {
   const s = p.stats;
   const style = KIND_STYLE[p.kind];
+  const moreCautions = p.cautions.length - SUMMARY_CAUTIONS;
   return (
-    <article className={`flex flex-col gap-4 rounded-xl border border-t-4 border-border bg-surface p-4 ${style.ring}`}>
+    <article className={`flex flex-col gap-3 rounded-xl border border-t-4 border-border bg-surface p-4 ${style.ring}`}>
+      {/* 摘要：綜合分數 */}
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs text-muted">
             觀點 {style.no}・{p.title}
           </p>
           <h3 className="mt-0.5 text-xl font-semibold">{s.industry}</h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted">{p.tagline}</p>
         </div>
         <div className="shrink-0 text-right">
           <div className="tabular text-2xl font-semibold">{p.score}</div>
@@ -70,61 +89,131 @@ function PickCard({ pick: p }: { pick: SectorPick }) {
         </div>
       </header>
 
-      <dl className="grid grid-cols-4 gap-2 text-center">
-        <Meter label="技術面" value={s.scores.tech} />
-        <Meter label="籌碼面" value={s.scores.chips} />
-        <Meter label="基本面" value={s.scores.fund} />
-        <Meter label="新聞面" value={s.scores.news} />
-      </dl>
-
-      <ul className="space-y-2 text-sm">
-        {p.reasons.map((r) => (
-          <li key={r.dimension} className="leading-relaxed">
-            <span className="mr-1.5 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-muted">{r.dimension}</span>
-            {r.text}
-          </li>
-        ))}
-      </ul>
-
-      {p.cautions.length > 0 && (
-        <ul className="space-y-1 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
-          {p.cautions.map((c) => (
-            <li key={c}>
-              <span aria-hidden>⚠ </span>
-              <span className="sr-only">注意：</span>
-              {c}
+      {/* 摘要：推薦原因 */}
+      <div>
+        <h4 className="mb-1 text-xs font-medium text-muted">推薦原因</h4>
+        <ul className="tabular space-y-1 text-sm">
+          {summaryReasons(s, market, p.news).map((r) => (
+            <li key={r.dimension} className="flex items-baseline gap-2">
+              <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-muted">{r.dimension}</span>
+              <span>{r.text}</span>
             </li>
           ))}
         </ul>
-      )}
+      </div>
 
-      {p.stocks.length > 0 && (
-        <div>
-          <h4 className="mb-2 text-sm font-semibold">
-            推薦觀察個股 <span className="font-normal text-xs text-muted">（從 {s.members} 檔中挑選）</span>
-          </h4>
-          <ol className="space-y-3">
-            {p.stocks.map((st, i) => (
-              <StockPick key={st.code} stock={st} rank={i + 1} />
-            ))}
-          </ol>
-        </div>
-      )}
-      {p.news && p.news.headlines.length > 0 && (
-        <div className="mt-auto">
-          <h4 className="mb-1 text-xs font-medium text-muted">族群新聞</h4>
-          <ul className="space-y-1 text-sm">
-            {p.news.headlines.slice(0, 3).map((n) => (
-              <li key={n.link} className="truncate">
-                <a href={n.link} target="_blank" rel="noopener noreferrer" className="hover:text-accent hover:underline" title={n.title}>
-                  {n.title}
-                </a>
-                <span className="ml-1 text-xs text-muted">· {n.source}</span>
+      {/* 摘要：風險 */}
+      {p.cautions.length > 0 && (
+        <div className="rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
+          <h4 className="sr-only">風險</h4>
+          <ul className="space-y-0.5">
+            {p.cautions.slice(0, SUMMARY_CAUTIONS).map((c) => (
+              <li key={c}>
+                <span aria-hidden>⚠ </span>
+                {c}
               </li>
             ))}
           </ul>
+          {moreCautions > 0 && <p className="mt-0.5 opacity-80">另有 {moreCautions} 項，見詳細分析</p>}
         </div>
       )}
+
+      {/* 摘要：推薦個股（一檔一行） */}
+      {p.stocks.length > 0 && (
+        <div>
+          <h4 className="mb-1 text-xs font-medium text-muted">推薦個股</h4>
+          <ol className="divide-y divide-border rounded-lg border border-border">
+            {p.stocks.map((st) => (
+              <li key={st.code} className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-sm">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <Link href={`/stock/${st.code}`} className="truncate font-medium hover:text-accent hover:underline">
+                    {st.code} {st.name}
+                  </Link>
+                  {st.risks.length > 0 && (
+                    <span className="shrink-0 text-xs text-warn" title={st.risks.join("；")}>
+                      ⚠<span className="sr-only">風險：{st.risks.join("；")}</span>
+                    </span>
+                  )}
+                </span>
+                <span className="tabular flex shrink-0 items-center gap-2">
+                  <span>{fmtPrice(st.close)}</span>
+                  <span className={`w-14 text-right text-xs ${trendClass(st.ret5)}`}>{fmtPct(st.ret5, 1)}</span>
+                  <StarButton code={st.code} name={st.name} />
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-1 text-[10px] text-muted">漲跌幅為近 5 日</p>
+        </div>
+      )}
+
+      {/* 詳細分析：點開才顯示 */}
+      <details className="group mt-auto border-t border-border pt-2">
+        <summary className="cursor-pointer list-none text-sm text-accent hover:underline">
+          <span className="group-open:hidden">查看詳細分析 ▾</span>
+          <span className="hidden group-open:inline">收起詳細分析 ▴</span>
+        </summary>
+        <div className="mt-3 space-y-4">
+          <p className="text-xs leading-relaxed text-muted">{p.tagline}</p>
+
+          <dl className="grid grid-cols-4 gap-2 text-center">
+            <Meter label="技術面" value={s.scores.tech} />
+            <Meter label="籌碼面" value={s.scores.chips} />
+            <Meter label="基本面" value={s.scores.fund} />
+            <Meter label="新聞面" value={s.scores.news} />
+          </dl>
+
+          <ul className="space-y-2 text-sm">
+            {p.reasons.map((r) => (
+              <li key={r.dimension} className="leading-relaxed">
+                <span className="mr-1.5 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-muted">{r.dimension}</span>
+                {r.text}
+              </li>
+            ))}
+          </ul>
+
+          {p.cautions.length > 0 && (
+            <ul className="space-y-1 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
+              {p.cautions.map((c) => (
+                <li key={c}>
+                  <span aria-hidden>⚠ </span>
+                  <span className="sr-only">注意：</span>
+                  {c}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {p.stocks.length > 0 && (
+            <div>
+              <h4 className="mb-2 text-sm font-semibold">
+                個股推薦原因 <span className="font-normal text-xs text-muted">（從 {s.members} 檔中挑選）</span>
+              </h4>
+              <ol className="space-y-3">
+                {p.stocks.map((st, i) => (
+                  <StockPick key={st.code} stock={st} rank={i + 1} />
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {p.news && p.news.headlines.length > 0 && (
+            <div>
+              <h4 className="mb-1 text-xs font-medium text-muted">族群新聞</h4>
+              <ul className="space-y-1 text-sm">
+                {p.news.headlines.slice(0, 3).map((n) => (
+                  <li key={n.link} className="truncate">
+                    <a href={n.link} target="_blank" rel="noopener noreferrer" className="hover:text-accent hover:underline" title={n.title}>
+                      {n.title}
+                    </a>
+                    <span className="ml-1 text-xs text-muted">· {n.source}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </details>
     </article>
   );
 }
