@@ -75,15 +75,15 @@ export function ToolTabs({ tool, onChange, hasAi, hasNotify }: { tool: ToolKey; 
             role="tab"
             aria-selected={active}
             onClick={() => onChange(t.key)}
-            className={`rounded-lg border px-4 py-3 text-left transition-colors ${
+            className={`rounded-lg border px-3 py-2.5 text-left transition-colors sm:px-4 sm:py-3 ${
               active ? "border-accent bg-accent/5 ring-1 ring-accent" : "border-border hover:border-border-strong"
             }`}
           >
-            <span className="flex items-center justify-between gap-2">
-              <span className="font-semibold">{t.title}</span>
-              {!ready && <span className="rounded-sm bg-warn-soft px-1.5 text-[10px] text-warn">需設定</span>}
+            <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <span className="whitespace-nowrap text-sm font-semibold sm:text-base">{t.title}</span>
+              {!ready && <span className="shrink-0 whitespace-nowrap rounded-sm bg-warn-soft px-1.5 text-[10px] text-warn">需設定</span>}
             </span>
-            <span className="mt-0.5 block text-xs text-muted">{t.desc}</span>
+            <span className="mt-0.5 hidden text-xs text-muted sm:block">{t.desc}</span>
           </button>
         );
       })}

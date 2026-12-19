@@ -34,7 +34,7 @@ export default function WatchlistOverview() {
           點星號即可加入。
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-xl border border-border bg-surface">
           <table className="tabular w-full min-w-[560px] text-sm">
             <thead className="th border-b border-border bg-surface-2">
               <tr>

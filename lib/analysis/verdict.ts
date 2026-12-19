@@ -258,7 +258,7 @@ export async function getVerdictReport(code: string): Promise<VerdictReport> {
       highlight: entry.status.detail,
     });
   } else missing.push("評價");
-  add("global", "國際盤與夜盤", "#global", gf?.score ?? null);
+  add("global", "國際盤", "#global", gf?.score ?? null);
 
   // 加權平均（缺的面向不計入，權重重新分配）
   const totalWeight = dims.reduce((a, d) => a + WEIGHTS[d.key], 0);

@@ -239,7 +239,7 @@ function Meter({ label, value }: { label: string; value: number | null }) {
 
 function RankingTable({ rows }: { rows: SectorStats[] }) {
   return (
-    <div className="overflow-x-auto border-t border-border">
+    <div className="relative overflow-x-auto border-t border-border">
       <table className="tabular w-full min-w-[900px] text-sm">
         <thead className="th bg-surface-2">
           <tr>

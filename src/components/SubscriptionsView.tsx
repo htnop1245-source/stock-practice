@@ -185,7 +185,7 @@ export default function SubscriptionsView() {
           點表格左側的星號，或在個股頁按「訂閱」。
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+        <div className="relative overflow-x-auto rounded-xl border border-border bg-surface">
           <table className="w-full min-w-[1000px] text-sm">
             <thead className="bg-surface-2 text-xs text-muted">
               <tr>

@@ -7,7 +7,7 @@ import Link from "next/link";
 export const INPUT =
   "w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm outline-none transition-shadow focus:border-accent focus:ring-2 focus:ring-accent/15";
 export const BTN_PRIMARY =
-  "rounded-md bg-nav px-4 py-2 text-sm font-medium text-nav-fg transition-opacity hover:opacity-90 disabled:opacity-50";
+  "shrink-0 whitespace-nowrap rounded-md bg-nav px-4 py-2 text-sm font-medium text-nav-fg transition-opacity hover:opacity-90 disabled:opacity-50";
 export const BTN_GHOST =
   "rounded-md border border-border px-3 py-1.5 text-sm text-muted transition-colors hover:border-border-strong hover:text-foreground disabled:opacity-50";
 

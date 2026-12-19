@@ -10,7 +10,10 @@ export default function EntryLadder({ report }: { report: EntryReport }) {
   if (points.length < 2) return null;
   const lo = Math.min(...points) * 0.97;
   const hi = Math.max(...points) * 1.03;
-  const pos = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
+  const ratio = (v: number) => (v - lo) / (hi - lo);
+  const pos = (v: number) => `${ratio(v) * 100}%`;
+  // 文字標籤依位置往內側偏移：最左邊靠左對齊、最右邊靠右對齊，避免在手機上被切掉
+  const shift = (v: number) => ({ left: pos(v), transform: `translateX(-${Math.min(100, Math.max(0, ratio(v) * 100))}%)` });
   const width = (a: number, b: number) => `${((b - a) / (hi - lo)) * 100}%`;
 
   const zones =
@@ -37,12 +40,12 @@ export default function EntryLadder({ report }: { report: EntryReport }) {
     <div className="pt-1" aria-hidden>
       {/* 上方：現價標記 */}
       <div className="relative h-9">
-        <div className="absolute -translate-x-1/2 text-center" style={{ left: pos(close) }}>
+        <div className="absolute" style={shift(close)}>
           <div className="tabular whitespace-nowrap rounded bg-foreground px-1.5 py-0.5 text-xs font-semibold text-surface">
             現價 {fmtPrice(close)}
           </div>
-          <div className="mx-auto h-2 w-px bg-foreground" />
         </div>
+        <div className="absolute bottom-0 h-2 w-px bg-foreground" style={{ left: pos(close) }} />
       </div>
 
       {/* 區間條 */}
@@ -63,7 +66,7 @@ export default function EntryLadder({ report }: { report: EntryReport }) {
       <div className="relative h-5 text-[11px] text-muted">
         {[cheap, fair, expensive].map((v, i) =>
           v === null ? null : (
-            <span key={i} className="tabular absolute -translate-x-1/2 pt-0.5" style={{ left: pos(v) }}>
+            <span key={i} className="tabular absolute whitespace-nowrap pt-0.5" style={shift(v)}>
               {fmtPrice(v)}
             </span>
           ),
@@ -73,13 +76,9 @@ export default function EntryLadder({ report }: { report: EntryReport }) {
       {/* 下方：進場、停利與停損標記（依價格排序，分三排錯開避免重疊） */}
       <div className="relative mt-1 h-[4.5rem]">
         {markers.map((m, idx) => (
-          <div
-            key={m.label}
-            className="absolute -translate-x-1/2 text-center"
-            style={{ left: pos(m.v), top: (idx % 3) * 22 }}
-          >
-            <div className={`mx-auto h-2 w-2 rounded-full ${m.cls}`} />
-            <div className="tabular whitespace-nowrap text-[11px]">
+          <div key={m.label}>
+            <div className={`absolute h-2 w-2 -translate-x-1/2 rounded-full ${m.cls}`} style={{ left: pos(m.v), top: (idx % 3) * 22 }} />
+            <div className="tabular absolute whitespace-nowrap text-[11px]" style={{ ...shift(m.v), top: (idx % 3) * 22 + 8 }}>
               {m.label} {fmtPrice(m.v)}
             </div>
           </div>

@@ -62,7 +62,7 @@ export default function StockPage({ params }: PageProps<"/stock/[code]">) {
         <TechnicalSection code={code} />
       </Suspense>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
         <Suspense fallback={<SectionSkeleton title="基本面" />}>
           <FundamentalSection code={code} />
         </Suspense>

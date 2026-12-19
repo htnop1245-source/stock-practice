@@ -14,7 +14,7 @@ export function Card({
   id?: string;
 }) {
   return (
-    <section id={id} className="scroll-mt-4 rounded-xl border border-border bg-surface p-5">
+    <section id={id} className="min-w-0 scroll-mt-16 rounded-xl border border-border bg-surface p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">{title}</h2>

@@ -44,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               >
                 TW
               </span>
-              <span className="hidden text-sm font-semibold tracking-wide sm:inline">台股分析網</span>
+              <span className="text-sm font-semibold tracking-wide">台股分析網</span>
             </Link>
             <Suspense fallback={<div className="ml-auto h-8 w-40" />}>
               <UserMenu />

@@ -96,7 +96,9 @@ export default function PriceChart({ data }: { data: ChartPoint[] }) {
   // 月份分界的日期刻度
   const monthTicks = data
     .map((d, i) => ({ i, ym: d.date.slice(0, 7) }))
-    .filter((d, i, arr) => i > 0 && d.ym !== arr[i - 1].ym);
+    .filter((d, i, arr) => i > 0 && d.ym !== arr[i - 1].ym)
+    // 螢幕窄時只顯示部分月份，避免標籤重疊（每個標籤約需 56px）
+    .filter((_, k, arr) => k % Math.max(1, Math.ceil((56 * arr.length) / Math.max(1, innerW))) === 0);
 
   const onPointer = (e: React.PointerEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -364,7 +366,7 @@ export default function PriceChart({ data }: { data: ChartPoint[] }) {
 
       <details className="text-xs">
         <summary className="cursor-pointer text-muted hover:text-foreground">顯示近 20 日資料表</summary>
-        <div className="mt-2 overflow-x-auto">
+        <div className="relative mt-2 overflow-x-auto">
           <table className="tabular w-full min-w-[640px]">
             <thead className="text-muted">
               <tr className="border-b border-border">

@@ -207,7 +207,7 @@ export async function EntrySection({ code }: Props) {
         <EntryLadder report={r} />
       </div>
 
-      <div className="mt-4 overflow-x-auto">
+      <div className="relative mt-4 overflow-x-auto">
         <table className="tabular w-full min-w-[640px] text-sm">
           <caption className="sr-only">各估價方法的便宜價、合理價、昂貴價</caption>
           <thead className="border-b border-border text-xs text-muted">
@@ -247,7 +247,7 @@ export async function EntrySection({ code }: Props) {
       </div>
 
       {(showPe || r.pbBand) && (
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
           {showPe && r.peBand && (
             <div>
               <h3 className="mb-1 text-sm font-semibold">{r.historyLabel}本益比（倍）</h3>
@@ -328,7 +328,7 @@ export async function TechnicalSection({ code }: Props) {
     >
       <PriceChart data={t.chart} />
 
-      <div className="mt-5 grid gap-5 md:grid-cols-[1fr_1fr]">
+      <div className="mt-5 grid gap-5 md:grid-cols-[1fr_1fr] [&>*]:min-w-0">
         <div>
           <h3 className="mb-2 text-sm font-semibold">訊號判讀</h3>
           <ReasonList reasons={t.score.reasons} />
@@ -610,7 +610,7 @@ export async function ChipSection({ code }: Props) {
       {ch.sums.length > 0 && (
         <>
           <SubTitle>三大法人累計買賣超（張）</SubTitle>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="tabular w-full min-w-[420px] text-xs">
               <thead className="text-muted">
                 <tr className="border-b border-border">
@@ -657,7 +657,7 @@ export async function ChipSection({ code }: Props) {
       )}
 
       <SubTitle>每日買賣超（張，近 {recent.length} 個交易日）</SubTitle>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="tabular w-full min-w-[480px] text-xs">
           <thead className="text-muted">
             <tr className="border-b border-border">
@@ -874,7 +874,7 @@ export async function VerdictSection({ code }: Props) {
         </div>
       }
     >
-      <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr] [&>*]:min-w-0">
         {/* 結論 */}
         <div>
           <div className="flex flex-wrap items-center gap-2">

@@ -280,7 +280,7 @@ export default function Screener({ data }: { data: ScreenerData }) {
       </div>
 
       {/* 結果表格 */}
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <div className="relative overflow-x-auto rounded-xl border border-border bg-surface">
         <table className="tabular w-full min-w-[860px] text-sm">
           <thead className="border-b border-border bg-surface-2 text-xs text-muted">
             <tr>
