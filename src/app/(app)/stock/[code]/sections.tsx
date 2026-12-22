@@ -10,6 +10,9 @@ import {
 } from "@/lib/analysis/report";
 import type { Source, Tone } from "@/lib/analysis/types";
 import { getVerdictReport } from "@/lib/analysis/verdict";
+import type { ForeignReport } from "@/lib/analysis/foreign";
+import { getBrokerReport } from "@/lib/analysis/brokers";
+import BrokerFlow from "@/components/BrokerFlow";
 import EntryLadder from "@/components/EntryLadder";
 import StockAiTools from "@/components/ai/StockAiTools";
 import { getSessionUser } from "@/lib/auth/session";
@@ -597,7 +600,7 @@ export async function ChipSection({ code }: Props) {
     <Card
       id="chips"
       title="籌碼面"
-      subtitle="三大法人 · 融資融券 · 外資持股 · 集保股權分散"
+      subtitle="三大法人 · 融資融券 · 外資持股 · 集保股權分散 · 券商分點集中度"
       aside={
         <div className="flex items-center gap-2">
           <SourceTag source={ch.source} />
@@ -866,7 +869,7 @@ export async function VerdictSection({ code }: Props) {
     <Card
       id="summary"
       title="綜合建議"
-      subtitle="依技術面（趨勢）30%、基本面 30%、籌碼面 15%、評價 15%、國際盤與夜盤 10% 加權，整理目前趨勢與操作方向"
+      subtitle="依技術面（趨勢）30%、基本面 25%、籌碼面 15%、評價 10%、國際盤與夜盤 10%、外資報告 10% 加權（沒有外資報告時不計入），整理目前趨勢與操作方向"
       aside={
         <div className={`flex items-center gap-2 rounded-lg px-3 py-1.5 ${act.soft} ${act.text}`}>
           <span className="tabular text-xl font-semibold">{v.score}</span>
@@ -913,7 +916,7 @@ export async function VerdictSection({ code }: Props) {
               <li key={d.key}>
                 <a href={d.anchor} className="group block rounded-lg border border-border px-3 py-2 transition-colors hover:border-border-strong">
                   <div className="flex items-center gap-3">
-                    <span className="w-12 shrink-0 text-sm font-medium">{d.name}</span>
+                    <span className="w-16 shrink-0 text-sm font-medium">{d.name}</span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden>
                       <div className={`h-full rounded-full ${t.bar}`} style={{ width: `${d.score}%` }} />
                     </div>
@@ -968,6 +971,8 @@ export async function VerdictSection({ code }: Props) {
         </div>
       )}
 
+      {v.foreign && <ForeignBlock f={v.foreign} />}
+
       {(v.pros.length > 0 || v.risks.length > 0) && (
         <div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
           {[
@@ -997,6 +1002,135 @@ export async function VerdictSection({ code }: Props) {
       )}
 
       <p className="mt-4 text-[11px] text-muted">以上為依公開資料計算的參考結果，不構成投資建議，請自行判斷並控制風險。</p>
+    </Card>
+  );
+}
+
+const RATING_CLASS: Record<string, string> = { 正向: "text-up", 中立: "text-foreground", 負向: "text-down" };
+const ACTION_CLASS: Record<string, string> = { 調升: "text-up", 調降: "text-down", 維持: "text-muted" };
+
+/** 外資報告重點：券商評等、目標價與共識 */
+function ForeignBlock({ f }: { f: ForeignReport }) {
+  const tone: Tone = f.score ? (f.score.score >= 55 ? "good" : f.score.score <= 45 ? "bad" : "neutral") : "neutral";
+  const c = f.consensus;
+  return (
+    <div id="foreign" className="mt-5 scroll-mt-4 border-t border-border pt-4">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold">外資報告重點</h3>
+        <span className="text-xs text-muted">近 {f.days} 天財經新聞整理</span>
+      </div>
+      <p className={`mb-3 rounded-md px-3 py-2 text-sm leading-relaxed ${VERDICT_TONE[tone].soft}`}>{f.summary}</p>
+
+      {(c || f.factset) && (
+        <dl className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            ["目標價中位數", c ? `${fmtNum(c.median, 0)} 元` : "—", ""],
+            ["潛在漲幅", c ? fmtPct(c.upsidePct) : "—", c ? trendClass(c.upsidePct) : ""],
+            ["目標價區間", c ? (c.count > 1 ? `${fmtNum(c.low, 0)}～${fmtNum(c.high, 0)}` : `${fmtNum(c.low, 0)}`) : "—", ""],
+            ["FactSet 共識", f.factset ? `${fmtNum(f.factset.target, 0)} 元` : "—", ""],
+          ].map(([label, value, cls]) => (
+            <div key={label} className="rounded-lg bg-surface-2 px-3 py-2">
+              <dt className="text-xs text-muted">{label}</dt>
+              <dd className={`tabular mt-0.5 font-semibold ${cls}`}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {f.brokers.length > 0 && (
+        <div className="-mx-1 mb-3 overflow-x-auto px-1">
+          <table className="w-full min-w-[480px] text-sm">
+            <thead>
+              <tr className="border-b border-border text-left text-xs text-muted">
+                <th className="py-1.5 pr-3 font-normal">外資</th>
+                <th className="py-1.5 pr-3 font-normal">最新報導</th>
+                <th className="py-1.5 pr-3 font-normal">評等</th>
+                <th className="py-1.5 pr-3 font-normal">目標價動作</th>
+                <th className="py-1.5 text-right font-normal">目標價</th>
+              </tr>
+            </thead>
+            <tbody>
+              {f.brokers.map((b) => (
+                <tr key={b.broker} className="border-b border-border/60 last:border-0">
+                  <td className="py-1.5 pr-3 font-medium">
+                    <a href={b.link} target="_blank" rel="noopener noreferrer" className="hover:underline" title={b.title}>
+                      {b.broker}
+                    </a>
+                  </td>
+                  <td className="tabular py-1.5 pr-3 text-muted">{b.date ?? "—"}</td>
+                  <td className={`py-1.5 pr-3 ${b.rating ? RATING_CLASS[b.rating] : "text-muted"}`}>{b.rating ?? "—"}</td>
+                  <td className={`py-1.5 pr-3 ${b.action ? ACTION_CLASS[b.action] : "text-muted"}`}>{b.action ?? "—"}</td>
+                  <td className="tabular py-1.5 text-right">{b.target !== null ? fmtNum(b.target, 0) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {f.mentions.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-xs text-muted hover:text-foreground">相關報導標題（{f.mentions.length} 則）</summary>
+          <ul className="mt-2 space-y-1.5">
+            {f.mentions.map((m) => (
+              <li key={m.link} className="flex gap-2">
+                <span className="tabular shrink-0 text-xs text-muted">{m.date?.slice(5) ?? ""}</span>
+                <a href={m.link} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                  {m.title}
+                  <span className="ml-1.5 text-xs text-muted">{m.source}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <p className="mt-2 text-[11px] text-muted">
+        外資研究報告原文需付費訂閱，這裡是從 Google 新聞搜尋媒體報導的標題，自動辨識券商、評等與目標價後彙整，可能漏抓或誤判，請點開原文確認。
+      </p>
+    </div>
+  );
+}
+
+// ───────────────────────── 券商分點 ─────────────────────────
+
+export async function BrokerSection({ code }: Props) {
+  const c = await resolve(code);
+  let report;
+  try {
+    const o = await getOverview(c);
+    report = await getBrokerReport(c, o.quote.close ?? null);
+  } catch (error) {
+    if (error instanceof StockNotFoundError) return null;
+    return <SectionError title="券商分點" error={error} />;
+  }
+  return (
+    <Card
+      id="brokers"
+      title="券商分點進出"
+      subtitle="主力進出：各區間買超、賣超前 15 名券商分點，以及籌碼集中度、主力成本、外資與官股券商動向"
+    >
+      {report.periods.length === 0 ? (
+        <p className="text-sm text-muted">這檔股票目前沒有券商分點資料。</p>
+      ) : (
+        <>
+          {report.insights.length > 0 && (
+            <ul className="mb-4 space-y-1.5 text-sm">
+              {report.insights.map((i) => (
+                <li key={i.text} className="flex gap-2">
+                  <span aria-hidden className={`mt-0.5 text-[10px] ${i.tone === "good" ? "text-up" : i.tone === "bad" ? "text-down" : "text-muted"}`}>
+                    {i.tone === "good" ? "▲" : i.tone === "bad" ? "▼" : "●"}
+                  </span>
+                  <span>{i.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <BrokerFlow periods={report.periods} />
+        </>
+      )}
+      <p className="mt-4 text-[11px] text-muted">
+        資料來源：富邦證券 e-Broker 主力進出（收盤後更新）。籌碼集中度 =（買超前 15 名合計 − 賣超前 15 名合計）÷ 區間成交量；分點名稱可點開看明細。
+      </p>
     </Card>
   );
 }

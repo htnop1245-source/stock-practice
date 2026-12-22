@@ -13,6 +13,7 @@ const MIN_INTERVAL_MS: Record<string, number> = {
   "news.google.com": 1000,
   "mis.twse.com.tw": 500,
   "mis.taifex.com.tw": 500,
+  "fubon-ebrokerdj.fbs.com.tw": 600,
 };
 
 /** 4xx 錯誤（例如額度用完、參數錯誤）重試也沒用，直接拋出 */
@@ -50,9 +51,18 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-type FetchOptions = { timeoutMs?: number; headers?: Record<string, string>; method?: "GET" | "POST"; body?: string };
+type FetchOptions = {
+  timeoutMs?: number;
+  headers?: Record<string, string>;
+  method?: "GET" | "POST";
+  body?: string;
+  /** 回應的文字編碼，預設 utf-8（部分台灣網站為 big5） */
+  encoding?: string;
+  /** 不排入主機佇列（呼叫端自行控制同時請求數） */
+  skipQueue?: boolean;
+};
 
-async function rawFetch(url: string, { timeoutMs = 30_000, headers = {}, method = "GET", body: payload }: FetchOptions): Promise<string> {
+async function rawFetch(url: string, { timeoutMs = 30_000, headers = {}, method = "GET", body: payload, encoding }: FetchOptions): Promise<string> {
   const res = await fetch(url, {
     method,
     body: payload,
@@ -60,7 +70,7 @@ async function rawFetch(url: string, { timeoutMs = 30_000, headers = {}, method 
     headers: { "User-Agent": "Mozilla/5.0 (stock-practice)", Accept: "*/*", ...headers },
     cache: "no-store",
   });
-  const body = await res.text();
+  const body = encoding ? new TextDecoder(encoding).decode(await res.arrayBuffer()) : await res.text();
   if (res.status >= 400 && res.status < 500) {
     throw new HttpClientError(`HTTP ${res.status} ${new URL(url).pathname}`, res.status, body.slice(0, 500));
   }
@@ -74,7 +84,7 @@ export async function fetchText(url: string, options: FetchOptions | number = {}
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      return await schedule(host, () => rawFetch(url, opts));
+      return await (opts.skipQueue ? rawFetch(url, opts) : schedule(host, () => rawFetch(url, opts)));
     } catch (error) {
       lastError = error;
       if (error instanceof HttpClientError) break;

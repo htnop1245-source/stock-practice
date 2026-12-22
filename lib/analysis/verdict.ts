@@ -2,13 +2,14 @@
 // 讓使用者一進個股頁就看到「現在是什麼趨勢、該怎麼做」。
 
 import { getAdr, getGlobalSnapshot, type AdrQuote, type GlobalQuote, type GlobalSnapshot, type NightSession } from "@/lib/market/global";
+import { getForeignReport, type ForeignReport } from "./foreign";
 import { getChipReport, getEntryReport, getFundamentalReport, getOverview, getTechnicalReport } from "./report";
 import type { EntryReport, Reason, Score, TechnicalReport, Tone } from "./types";
 
 export type TrendLabel = "多頭趨勢" | "多頭回檔" | "盤整" | "空頭反彈" | "空頭趨勢";
 
 export type Dimension = {
-  key: "technical" | "fundamental" | "chips" | "valuation" | "global";
+  key: "technical" | "fundamental" | "chips" | "valuation" | "global" | "foreign";
   name: string;
   anchor: string;
   score: number;
@@ -38,9 +39,11 @@ export type VerdictReport = {
     primary: string | null;
     outlook: { tone: Tone; text: string };
   } | null;
+  /** 外資報告重點（由財經新聞標題整理；取不到時為 null） */
+  foreign: ForeignReport | null;
 };
 
-const WEIGHTS = { technical: 0.3, fundamental: 0.3, chips: 0.15, valuation: 0.15, global: 0.1 } as const;
+const WEIGHTS = { technical: 0.3, fundamental: 0.25, chips: 0.15, valuation: 0.1, global: 0.1, foreign: 0.1 } as const;
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const pctText = (n: number) => `${n > 0 ? "+" : ""}${fmt(n)}%`;
@@ -220,7 +223,10 @@ export async function getVerdictReport(code: string): Promise<VerdictReport> {
     settle(getOverview(code)),
     settle(getGlobalSnapshot()),
   ]);
-  const adr = await settle(getAdr(code, technical.close));
+  const [adr, foreign] = await Promise.all([
+    settle(getAdr(code, technical.close)),
+    settle(getForeignReport(code, overview?.name ?? code, technical.close)),
+  ]);
   const gf = snap ? globalFactor(snap, adr, overview?.industry ?? "", overview?.name ?? code) : null;
 
   const trend = trendOf(technical);
@@ -259,6 +265,8 @@ export async function getVerdictReport(code: string): Promise<VerdictReport> {
     });
   } else missing.push("評價");
   add("global", "國際盤", "#global", gf?.score ?? null);
+  // 中小型股常常沒有外資報告，屬正常情況，不列入「資料取不到」
+  if (foreign?.score) add("foreign", "外資報告", "#foreign", foreign.score, foreign.consensus ? foreign.score.reasons[0]?.text ?? null : undefined);
 
   // 加權平均（缺的面向不計入，權重重新分配）
   const totalWeight = dims.reduce((a, d) => a + WEIGHTS[d.key], 0);
@@ -270,6 +278,7 @@ export async function getVerdictReport(code: string): Promise<VerdictReport> {
     ["基本面", fundamental?.score ?? null],
     ["籌碼面", chips?.score ?? null],
     ["國際盤", gf?.score ?? null],
+    ["外資報告", foreign?.score ?? null],
   ];
   const pick = (tone: Tone) =>
     pools
@@ -310,5 +319,6 @@ export async function getVerdictReport(code: string): Promise<VerdictReport> {
     global: snap
       ? { us: snap.us, night: snap.night, adr, primary: gf?.primary ?? null, outlook: gf?.outlook ?? { tone: "neutral", text: "暫時取不到國際盤資料。" } }
       : null,
+    foreign: foreign ? { ...foreign, mentions: foreign.mentions.slice(0, 12) } : null,
   };
 }

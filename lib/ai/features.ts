@@ -11,6 +11,7 @@ import {
   getTechnicalReport,
 } from "@/lib/analysis/report";
 import { getVerdictReport } from "@/lib/analysis/verdict";
+import { getBrokerReport } from "@/lib/analysis/brokers";
 import { getAiConfig } from "@/lib/integrations";
 import { connectMongo } from "@/lib/mongodb";
 import { AiResult, AiUsage } from "@/lib/models/Integration";
@@ -54,6 +55,7 @@ export async function buildStockContext(code: string): Promise<{ name: string; t
     settle(getNewsReport(code)),
   ]);
   const q = overview.quote;
+  const brokers = await settle(getBrokerReport(code, q.close ?? null));
   const lines: string[] = [];
   lines.push(`# ${overview.name}（${overview.code}）｜${overview.market}｜產業：${overview.industry}`);
   lines.push(`資料日期 ${q.date}；收盤 ${n(q.close)}，漲跌 ${n(q.change)}；本益比 ${n(overview.valuation?.pe)}、股價淨值比 ${n(overview.valuation?.pb)}、殖利率 ${n(overview.valuation?.yield)}%`);
@@ -70,6 +72,14 @@ export async function buildStockContext(code: string): Promise<{ name: string; t
     if (g.adr) lines.push(`${g.adr.symbol} ADR ${n(g.adr.last)} 美元，${n(g.adr.changePct)}%，換算溢價 ${n(g.adr.premiumPct, 1)}%`);
     lines.push(g.us.map((q) => `${q.name} ${n(q.last)}（${n(q.changePct)}%，${q.time}）`).join("；"));
     lines.push(`短線提醒：${g.outlook.text}`);
+  }
+  if (verdict?.foreign) {
+    const f = verdict.foreign;
+    lines.push(`\n## 外資報告重點（由近 ${f.days} 天財經新聞標題整理，非報告原文）`);
+    lines.push(f.summary);
+    for (const b of f.brokers) {
+      lines.push(`- ${b.broker}（${b.date ?? "日期不明"}）：評等 ${b.rating ?? "—"}、目標價動作 ${b.action ?? "—"}、目標價 ${n(b.target, 0)} 元`);
+    }
   }
   if (entry) {
     lines.push(`\n## 估價與進出場價`);
@@ -106,6 +116,13 @@ export async function buildStockContext(code: string): Promise<{ name: string; t
     lines.push(`外資連續${c.foreignStreak >= 0 ? "買超" : "賣超"} ${Math.abs(c.foreignStreak)} 日、投信連續${c.trustStreak >= 0 ? "買超" : "賣超"} ${Math.abs(c.trustStreak)} 日`);
     if (c.tdcc[0]) lines.push(`集保（${c.tdcc[0].date}）：千張大戶 ${n(c.tdcc[0].bigHolderPct, 1)}%、散戶（≤50 張）${n(c.tdcc[0].retailPct, 1)}%`);
     lines.push(...c.score.reasons.map((r) => `- ${r.text}`));
+  }
+  if (brokers?.periods.length) {
+    lines.push(`\n## 券商分點進出（主力進出，單位：張）`);
+    lines.push(...brokers.insights.map((i) => `- ${i.text}`));
+    for (const p of brokers.periods.filter((x) => x.days === 1 || x.days === 5 || x.days === 20)) {
+      lines.push(`${p.label}：買超前 5 名 ${p.buys.slice(0, 5).map((r) => `${r.name}${r.profile && r.profile.style !== "不明顯" ? `（${r.profile.style}${r.profile.style === "長線" ? (r.profile.bias > 0 ? "買方" : "賣方") : ""}）` : ""} ${n(r.net, 0)}`).join("、")}；賣超前 5 名 ${p.sells.slice(0, 5).map((r) => `${r.name}${r.profile && r.profile.style !== "不明顯" ? `（${r.profile.style}${r.profile.style === "長線" ? (r.profile.bias > 0 ? "買方" : "賣方") : ""}）` : ""} ${n(-r.net, 0)}`).join("、")}；集中度 ${n(p.concentrationPct, 1)}%`);
+    }
   }
   if (news?.items.length) {
     lines.push(`\n## 近期新聞標題`);

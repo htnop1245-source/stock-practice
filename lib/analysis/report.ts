@@ -22,6 +22,7 @@ import {
   getStockInfoList,
 } from "@/lib/finmind/datasets";
 import { getStockNews } from "@/lib/news/rss";
+import { concentrationLevel, getBrokerReport } from "./brokers";
 import { industryName } from "@/lib/twse/industries";
 import { taipeiToday } from "@/lib/twse/parse";
 import {
@@ -767,7 +768,7 @@ async function getInstitutionalDays(code: string, bars: PriceBar[]): Promise<{ d
 
 export async function getChipReport(code: string): Promise<ChipReport> {
   const [{ bars }, overview] = await Promise.all([getPriceBars(code), getOverview(code)]);
-  const [{ days: institutional, source }, fmMargin, fmHolding, twseMargins, tdccWeeks] = await Promise.all([
+  const [{ days: institutional, source }, fmMargin, fmHolding, twseMargins, tdccWeeks, brokers] = await Promise.all([
     getInstitutionalDays(code, bars),
     getFmMargin(code).catch(() => []),
     getFmShareholding(code).catch(() => []),
@@ -775,6 +776,11 @@ export async function getChipReport(code: string): Promise<ChipReport> {
     getTdccHistory(code).catch((error) => {
       console.warn("[chips] 集保資料取得失敗：", error);
       return [];
+    }),
+    // 券商分點（富邦主力進出）：取不到時不影響其他籌碼評分
+    getBrokerReport(code, bars.at(-1)?.close ?? null).catch((error) => {
+      console.warn("[chips] 券商分點資料取得失敗：", error instanceof Error ? error.message : error);
+      return null;
     }),
   ]);
 
@@ -862,6 +868,23 @@ export async function getChipReport(code: string): Promise<ChipReport> {
     const usage = (margin.marginToday / margin.marginLimit) * 100;
     if (usage > 30) r.push({ delta: -4, tone: "bad", text: `融資使用率 ${fmt(usage)}%，偏高` });
   }
+
+  // 籌碼集中度：20 日看主力方向（權重較高），5 日只在特別集中時加減分
+  const DELTA_20: Record<number, number> = { 2: 8, 1: 5, 0: 0, [-1]: -5, [-2]: -8 };
+  const DELTA_5: Record<number, number> = { 2: 4, 1: 4, 0: 0, [-1]: -4, [-2]: -4 };
+  for (const [days, deltas] of [[20, DELTA_20], [5, DELTA_5]] as const) {
+    const p = brokers?.periods.find((x) => x.days === days);
+    if (!p || p.concentrationPct === null) continue;
+    const c = p.concentrationPct;
+    const delta = deltas[concentrationLevel(days, c)];
+    const pct = `${c > 0 ? "+" : ""}${fmt(c)}%`;
+    if (delta > 0) r.push({ delta, tone: "good", text: `近 ${days} 日券商分點籌碼集中度 ${pct}，買超集中在少數分點，主力偏向吃貨` });
+    else if (delta < 0) r.push({ delta, tone: "bad", text: `近 ${days} 日券商分點籌碼集中度 ${pct}，賣超集中在少數分點，主力偏向出貨` });
+    else if (days === 20) r.push({ delta: 0, tone: "neutral", text: `近 20 日券商分點籌碼集中度 ${pct}，沒有明顯主力方向` });
+  }
+
+  // 分點操作風格：隔日沖買盤、長線資金動向、短線籌碼比例
+  for (const sig of brokers?.signals ?? []) r.push(sig);
 
   if (tdcc.length >= 2) {
     const diff = round(tdcc[0].bigHolderPct - tdcc[1].bigHolderPct);

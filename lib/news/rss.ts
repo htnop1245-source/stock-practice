@@ -153,3 +153,20 @@ export function headlineTone(title: string): 1 | -1 | 0 {
   const neg = NEGATIVE.test(title);
   return pos === neg ? 0 : pos ? 1 : -1;
 }
+/** Google 新聞搜尋（去除重複標題、非新聞頁面，新到舊） */
+export async function searchGoogleNews(query: string): Promise<NewsItem[]> {
+  const q = encodeURIComponent(query);
+  const xml = await fetchText(`https://news.google.com/rss/search?q=${q}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`, 20_000);
+  const seen = new Set<string>();
+  const items: NewsItem[] = [];
+  for (const it of parseRss(xml)) {
+    const source = it.source ?? "Google 新聞";
+    const title = it.title.endsWith(` - ${source}`) ? it.title.slice(0, -(source.length + 3)) : it.title;
+    if (GOOGLE_EXCLUDE.test(title)) continue;
+    const k = normalize(title);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    items.push({ title, link: it.link, source, feed: "Google新聞", publishedAt: toIso(it.pubDate) });
+  }
+  return items.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+}

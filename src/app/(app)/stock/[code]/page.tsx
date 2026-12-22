@@ -11,6 +11,7 @@ import {
   TechnicalSection,
   VerdictSection,
   AiSection,
+  BrokerSection,
 } from "./sections";
 
 const SLOW_HINT =
@@ -33,11 +34,13 @@ export default function StockPage({ params }: PageProps<"/stock/[code]">) {
       <nav aria-label="分析區塊" className="flex flex-wrap gap-2 text-sm">
         {[
           ["#summary", "綜合建議"],
+          ["#foreign", "外資報告"],
           ["#ai", "AI 工具"],
           ["#entry", "進出場價"],
           ["#technical", "技術面"],
           ["#fundamental", "基本面"],
           ["#chips", "籌碼面"],
+          ["#brokers", "券商分點"],
           ["#news", "新聞"],
         ].map(([href, label]) => (
           <a key={href} href={href} className="rounded-md border border-border bg-surface px-3 py-1 text-muted transition-colors hover:border-border-strong hover:text-foreground">
@@ -70,6 +73,10 @@ export default function StockPage({ params }: PageProps<"/stock/[code]">) {
           <ChipSection code={code} />
         </Suspense>
       </div>
+
+      <Suspense fallback={<SectionSkeleton title="券商分點進出" />}>
+        <BrokerSection code={code} />
+      </Suspense>
 
       <Suspense fallback={<SectionSkeleton title="相關新聞" />}>
         <NewsSection code={code} />
