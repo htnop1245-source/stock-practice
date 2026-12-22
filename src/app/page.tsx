@@ -63,7 +63,7 @@ export default function LandingPage() {
             <h1 className="mt-5 text-4xl font-semibold leading-[1.2] tracking-tight sm:text-5xl">
               台股的功課，
               <br />
-              一頁看完。
+              我來迅速摘要解析。
             </h1>
             <p className="mt-6 max-w-xl text-[15px] leading-8 text-nav-muted">
               台股分析網整合證交所、櫃買中心、期交所與公開資訊觀測站的公開資料，替每一檔上市櫃股票做基本面、技術面、籌碼面評分，並以三種估價法算出參考進場價。
